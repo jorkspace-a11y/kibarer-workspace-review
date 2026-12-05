@@ -14,6 +14,7 @@ const navigation = [
   [
     "Document Builder",
     [
+      ["builder", "Build document"],
       ["documents", "Documents"],
       ["templates", "Templates"],
     ],
@@ -107,8 +108,8 @@ function go(path) {
   location.hash = path;
 }
 function route() {
-  const [page, id] = location.hash.slice(1).split("/");
-  return [legacyRoutes.get(page) ?? page, id];
+  const [page, ...segments] = location.hash.slice(1).split("/");
+  return [legacyRoutes.get(page) ?? page, ...segments];
 }
 function button(label, action, key = "", classes = "") {
   return `<button type="button" class="btn ${classes}" data-action="${action}" data-key="${esc(key)}">${esc(label)}</button>`;
@@ -161,7 +162,8 @@ function stats() {
 
 function pipeline() {
   const queue = state.activities.filter((activity) => !activity.done);
-  return `${heading("Pipeline", "", button("+ New deal", "newDeal", "", "primary"))}${stats()}
+  const actions = `<div class="actions">${button("Build document", "navigate", "builder")}${button("+ New deal", "newDeal", "", "primary")}</div>`;
+  return `${heading("Pipeline", "", actions)}${stats()}
     <div class="toolbar controls"><input type="search" aria-label="Search deals" placeholder="Search deals or locations" data-filter="q" value="${esc(filters.q)}">
       ${controls(
         [
@@ -269,14 +271,10 @@ function templates(dealId = "") {
 }
 
 function documentList() {
-  const add = button("+ New document", "navigate", "templates", "primary");
+  const add = button("+ New document", "navigate", "builder", "primary");
   if (!state.documents.length)
     return (
-      heading(
-        "Documents",
-        "View drafts, documents in review, and approved versions.",
-        add,
-      ) +
+      heading("Documents", "Find documents generated in this browser.", add) +
       `<section class="panel"><h2>No documents yet</h2><p class="muted">Start a draft from a template or a deal.</p></section>`
     );
   return (
@@ -316,35 +314,6 @@ function paper(template, values) {
     <small class="muted">Sample layout. Legal text will come from the approved master template.</small></article>`;
 }
 
-function docEditor(doc) {
-  if (!doc)
-    return heading(
-      "Documents",
-      "This document is unavailable in this browser.",
-      button("Back to documents", "navigate", "documents"),
-    );
-  const template = catalog.find((item) => item[0] === doc.code);
-  const fields = fieldsFor(doc.code);
-  const done = fields.filter(([key]) => doc.values[key]?.trim()).length;
-  const draft = doc.status === "Draft";
-  const dealName = findDeal(doc.deal)?.name || "No linked deal";
-  return `${heading(template[2], `${doc.code} · ${dealName} · ${doc.status}`, button("Document history", "navigate", "documents"))}
-    <div class="steps" aria-label="Document workflow"><span>Choose template</span><span class="${draft ? "active" : ""}">Fill and preview</span><span class="${doc.status === "In review" ? "active" : ""}">Review</span><span class="${doc.status === "Approved" ? "active" : ""}">Approved</span></div>
-    <div class="split"><div class="stack">
-      ${
-        draft
-          ? `<form class="panel" id="draft-form" data-id="${doc.id}" novalidate><h2>Document details</h2>
-        <p class="muted">Check the deal details before submitting for review.</p>
-        <div class="fields">${fields.map(([key, label]) => `<label class="field">${label} <input name="${key}" value="${esc(doc.values[key])}" type="${key === "date" ? "date" : key === "amount" ? "number" : "text"}" ${key === "amount" ? 'min="0"' : ""} required><small>${doc.prefilled.includes(key) ? "From CRM" : "Manual entry"}</small></label>`).join("")}</div>
-        <div class="actions"><button class="btn primary" type="submit">Submit for review</button>${button("Save draft", "saveDraft", doc.id)}</div>
-        <p id="form-error" class="error" role="alert"></p><p id="progress" class="progress">${done} of ${fields.length} required fields filled</p></form>`
-          : `<section class="panel"><h2>${doc.status === "In review" ? "Demo review" : "Document approved"}</h2><p class="muted">Version 1 · ${esc(dealName)}</p>
-        ${doc.status === "In review" ? `<div class="actions section">${button("Approve this version", "approve", doc.id, "primary")}${button("Return to draft", "return", doc.id)}</div>` : ""}</section>`
-      }
-      <section class="panel"><h2>Version history</h2><ul class="activity-list">${doc.history.map((line) => `<li>${esc(line)}</li>`).join("")}</ul></section>
-    </div><div id="paper-preview">${paper(template, doc.values)}</div></div>`;
-}
-
 function openModal(title, content) {
   modal.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button type="button" class="icon-btn" aria-label="Close dialog" data-action="close">×</button></div><div class="dialog-body">${content}</div>`;
   if (!modal.open) modal.showModal();
@@ -364,7 +333,7 @@ function showDeal(id) {
     <section><h3>Related contact</h3><p>${esc(person?.[1] || "No contact linked")} <small>${esc(person?.[2] || "")}</small></p>${person ? button("Open contact", "contact", person[0]) : ""}</section>
     <section><h3>Follow-ups</h3>${activities(state.activities.filter((a) => a.deal === id))}
     <form id="activity-form" data-id="${id}" class="controls"><input name="label" aria-label="Follow-up title" placeholder="Follow-up title" required><input name="date" aria-label="Follow-up due date" type="date" required><button class="btn" type="submit">Add</button></form></section>
-    <section><div class="row-between"><h3>Related documents</h3>${button("+ Create document", "navigate", `templates/${id}`, "primary")}</div>
+    <section><div class="row-between"><h3>Related documents</h3>${button("+ Create document", "navigate", `builder/001A/${id}`, "primary")}</div>
     ${docs.length ? `<ul class="activity-list">${docs.map((d) => `<li><button class="btn" data-action="navigate" data-key="documents/${d.id}">${d.code} · ${d.status}</button></li>`).join("")}</ul>` : empty("No documents for this deal yet.")}</section>
     ${
       state.events.some((event) => event.deal === id)
@@ -395,7 +364,7 @@ function selectTemplate(key) {
   const association = `<label class="field section">Link to a deal<select id="template-deal">${options([["", "No linked deal"], ...state.deals.map((deal) => [deal.id, deal.name])], dealId)}</select></label>`;
   openModal(
     "Preview template",
-    `${paper(template, {})}${association}<div class="actions section">${button("Start draft", "start", code, "primary")}${button("Close", "close")}</div>`,
+    `${paper(template, {})}${association}<div class="actions section">${button("Use template", "start", code, "primary")}${button("Close", "close")}</div>`,
   );
 }
 
@@ -422,38 +391,19 @@ function newDeal() {
   );
 }
 
-function createDraft(code) {
+function openBuilder(code) {
   const dealId = document.getElementById("template-deal").value;
-  const deal = findDeal(dealId);
-  const contact = findPerson(deal?.contact);
-  const values = {
-    party: contact?.[1] || "",
-    property: deal?.name || "",
-    date: "",
-    amount: deal ? String(deal.amount) : "",
-  };
-  const doc = {
-    id: crypto.randomUUID(),
-    code,
-    deal: deal?.id || "",
-    status: "Draft",
-    values,
-    prefilled: Object.keys(values).filter((k) => values[k]),
-    history: ["Draft v1 created"],
-  };
-  state.documents.unshift(doc);
-  save();
   modal.close();
-  go(`documents/${doc.id}`);
+  go(`builder/${code}${dealId ? `/${dealId}` : ""}`);
 }
 
 function render() {
-  const [requested, id] = route();
+  const [requested, id, dealId] = route();
   const page = navigation.some(([, links]) =>
     links.some(([key]) => key === requested),
   )
     ? requested
-    : "pipeline";
+    : "builder";
   const group = navigation.find(([, links]) =>
     links.some(([key]) => key === page),
   );
@@ -469,51 +419,15 @@ function render() {
   const pages = {
     pipeline,
     contacts: contactList,
+    builder: () => documentBuilder(id, dealId),
     templates: () => templates(id),
-    documents: () =>
-      id
-        ? docEditor(state.documents.find((doc) => doc.id === id))
-        : documentList(),
+    documents: () => (id ? openSavedDocument(id) : documentList()),
     overview: () =>
       `${heading("Overview", "View team activity and pipeline totals.")}${stats()}<section class="panel"><h2>Follow-ups</h2>${activities()}</section>`,
     activities: () =>
       `${heading("Activities", "Manage follow-ups across deals.")}<section class="panel"><h2>Follow-up list</h2>${activities()}</section>`,
   };
   main.innerHTML = pages[page]();
-}
-
-function statusDocument(id, status, message) {
-  const doc = state.documents.find((item) => item.id === id);
-  doc.status = status;
-  doc.history.push(message);
-  save();
-  render();
-  main.focus();
-  announce(message);
-}
-
-function editDraft(form, submit) {
-  const doc = state.documents.find((item) => item.id === form.dataset.id);
-  const values = Object.fromEntries(new FormData(form));
-  doc.values = Object.fromEntries(
-    Object.entries(values).map(([key, value]) => [key, value.trim()]),
-  );
-  if (!submit) {
-    save();
-    announce("Draft saved in this browser.");
-    return;
-  }
-  const invalid = [...form.querySelectorAll("input")].find(
-    (input) => !input.value.trim() || !input.validity.valid,
-  );
-  if (invalid) {
-    form.querySelector("#form-error").textContent =
-      `Check this field: ${fieldsFor(doc.code).find(([key]) => key === invalid.name)[1]}.`;
-    invalid.setAttribute("aria-invalid", "true");
-    invalid.focus();
-    return;
-  }
-  statusDocument(doc.id, "In review", "Draft v1 submitted for review");
 }
 
 document.addEventListener("click", (event) => {
@@ -535,10 +449,7 @@ document.addEventListener("click", (event) => {
     newDeal,
     close: () => modal.close(),
     template: () => selectTemplate(key),
-    start: () => createDraft(key),
-    saveDraft: () => editDraft(document.getElementById("draft-form"), false),
-    approve: () => statusDocument(key, "Approved", "Version 1 approved"),
-    return: () => statusDocument(key, "Draft", "Version 1 returned for edits"),
+    start: () => openBuilder(key),
     complete: () => {
       const activity = state.activities.find((item) => item.id === key);
       if (!activity || activity.done) return;
@@ -562,17 +473,6 @@ document.addEventListener("input", (event) => {
     filters.q = field.value;
     document.getElementById("deal-results").innerHTML = dealResults();
   }
-  if (field.form?.id !== "draft-form") return;
-  const values = Object.fromEntries(new FormData(field.form));
-  const doc = state.documents.find((item) => item.id === field.form.dataset.id);
-  field.removeAttribute("aria-invalid");
-  field.form.querySelector("#form-error").textContent = "";
-  document.getElementById("progress").textContent =
-    `${Object.values(values).filter((value) => value.trim()).length} of ${Object.keys(values).length} required fields filled`;
-  document.getElementById("paper-preview").innerHTML = paper(
-    catalog.find((item) => item[0] === doc.code),
-    values,
-  );
 });
 
 document.addEventListener("change", (event) => {
@@ -603,12 +503,9 @@ function moveDeal(id, next) {
 }
 
 document.addEventListener("submit", (event) => {
-  event.preventDefault();
   const form = event.target;
-  if (form.id === "draft-form") {
-    editDraft(form, true);
-    return;
-  }
+  if (!["deal-form", "activity-form"].includes(form.id)) return;
+  event.preventDefault();
   const data = Object.fromEntries(new FormData(form));
   if (form.id === "deal-form") {
     state.deals.push({

@@ -6,15 +6,18 @@
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#ffffff" />
     <title>Kibarer Marketing Workspace</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=2" />
     <script src="fixtures.js" defer></script>
-    <script src="app.js" defer></script>
+    <script src="vendor/pdfmake.min.js" defer></script>
+    <script src="vendor/vfs_fonts.js" defer></script>
+    <script src="document-builder.js" defer></script>
+    <script src="app.js?v=2" defer></script>
     <script src="pipeline-drag.js" defer></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <aside class="side" aria-label="Sidebar">
-      <a class="brand" href="#pipeline">
+      <a class="brand" href="#builder">
         <img src="assets/kibarer-property.png" alt="Kibarer Property" />
       </a>
       <nav aria-label="Main navigation" id="nav"></nav>
@@ -31,7 +34,7 @@
         >
           ☰
         </button>
-        <div id="crumb">CRM / Pipeline</div>
+        <div id="crumb">Document Builder</div>
         <span class="demo-label">Demo data</span>
       </header>
       <main id="main" tabindex="-1"></main>
