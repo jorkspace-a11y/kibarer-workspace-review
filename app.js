@@ -29,8 +29,10 @@ const legacyRoutes = new Map([
 ]);
 const legacyLabels = new Map([
   ["Draf", "Draft"],
-  ["Dalam review", "In review"],
-  ["Disetujui", "Approved"],
+  ["Dalam review", "Draft"],
+  ["Disetujui", "Saved"],
+  ["In review", "Draft"],
+  ["Approved", "Saved"],
   ["Draf v1 dibuat", "Draft v1 created"],
   ["Draf v1 diajukan untuk review", "Draft v1 submitted for review"],
   ["Versi 1 disetujui", "Version 1 approved"],
@@ -311,7 +313,7 @@ function paper(template, values) {
           `<dt>${label}</dt><dd>${esc(key === "amount" && values[key] ? money(Number(values[key])) : values[key] || "Not filled in")}</dd>`,
       )
       .join("")}</dl>
-    <small class="muted">Sample layout. Legal text will come from the approved master template.</small></article>`;
+    <small class="muted">Sample document for review.</small></article>`;
 }
 
 function openModal(title, content) {

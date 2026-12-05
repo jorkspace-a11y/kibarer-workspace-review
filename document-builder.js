@@ -201,7 +201,7 @@ function recordDocumentDownload(form, template, values) {
     state.documents.unshift(doc);
     form.dataset.doc = doc.id;
   }
-  if (doc.status !== "Approved") doc.status = "PDF ready";
+  doc.status = "PDF ready";
   doc.values = values;
   doc.history.push("Sample PDF generated");
   save();
