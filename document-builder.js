@@ -63,6 +63,7 @@ function priceInputs(price, values) {
       <span><span data-currency-label>${secondaryLabel}</span>${price.secondary === "amount" ? " <small>Optional</small>" : ""}</span>
       <input type="number" name="${price.secondary}" value="${esc(values[price.secondary])}" min="0" step="${price.secondary === "amount" ? "1" : "0.01"}" inputmode="${price.secondary === "amount" ? "numeric" : "decimal"}" aria-describedby="guide-${price.primary}" data-builder-currency ${currency ? "" : "disabled"} ${price.required || (!price.currency && currency) ? "required" : ""}>
     </label>
+    ${referenceRateControls(currency, values)}
   </div>`;
 }
 
@@ -81,6 +82,25 @@ function documentFieldValue(code, key, values) {
       : "";
   const amounts = price.currency ? [foreign, idr] : [idr, foreign];
   return amounts.filter(Boolean).join(" equivalent to ");
+}
+
+function documentRowsFor(code, values) {
+  const rows = fieldsFor(code).map(([key, label]) => [
+    label,
+    documentFieldValue(code, key, values),
+  ]);
+  const price = priceDetails(code);
+  const quote = readReferenceQuote(values.referenceQuote);
+  const currency = price?.currency || values.equivalentCurrency;
+  if (
+    price &&
+    quote &&
+    quote.currency === currency &&
+    values.amount &&
+    values.foreignAmount
+  )
+    rows.push(["Reference exchange rate", referenceRateText(quote)]);
+  return rows;
 }
 
 function openSavedDocument(id) {
@@ -301,10 +321,10 @@ function samplePdf(template, values, images) {
         layout: "lightHorizontalLines",
         table: {
           widths: [150, "*"],
-          body: fieldsFor(template[0]).map(([key, label]) => [
+          body: documentRowsFor(template[0], values).map(([label, value]) => [
             { text: label, bold: true, margin: [0, 7, 6, 7] },
             {
-              text: documentFieldValue(template[0], key, values),
+              text: value,
               margin: [0, 7, 0, 7],
             },
           ]),
@@ -416,10 +436,11 @@ function generateBuilderDownload(form) {
 }
 
 document.addEventListener("input", (event) => {
-  if (
-    event.target.matches("[data-builder-field], input[data-builder-currency]")
-  )
-    refreshBuilder(event.target.form);
+  const input = event.target;
+  if (!input.matches("[data-builder-field], input[data-builder-currency]"))
+    return;
+  updateQuotedPrice(input);
+  refreshBuilder(input.form);
 });
 document.addEventListener("change", (event) => {
   if (event.target.matches("select[data-builder-currency]")) {
@@ -432,6 +453,8 @@ document.addEventListener("change", (event) => {
     amount.value = "";
     amount.disabled = !value;
     amount.required = Boolean(value);
+    form.querySelector("[data-builder-rate]").hidden = !value;
+    setReferenceQuote(form, null);
     refreshBuilder(form);
     return;
   }

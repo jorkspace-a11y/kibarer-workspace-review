@@ -307,10 +307,10 @@ function fieldsFor(code) {
 function paper(template, values, images = {}) {
   return `<article class="paper" aria-label="Sample document preview">
     <div class="paper-head"><img src="assets/kibarer-property.png" alt="Kibarer Property"><h2>${esc(template[2])}</h2></div>
-    <dl>${fieldsFor(template[0])
+    <dl>${documentRowsFor(template[0], values)
       .map(
-        ([key, label]) =>
-          `<dt>${label}</dt><dd>${esc(documentFieldValue(template[0], key, values) || "Not filled in")}</dd>`,
+        ([label, value]) =>
+          `<dt>${label}</dt><dd>${esc(value || "Not filled in")}</dd>`,
       )
       .join("")}</dl>
     ${imagePreview(template[0], images)}
