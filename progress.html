@@ -113,8 +113,9 @@
         <p class="meta">Prepared for Chris, Meta Pacific. 6 December 2026.</p>
 
         <p class="lead">
-          The contract engine fills every text field on Kibarer's current Leasehold Booking Form
-          with test data and leaves the legal wording untouched, and the app screens are built.
+          The contract engine fills every text field on Kibarer's current Leasehold Booking Form,
+          places the map and 3D design pictures, and leaves the legal wording untouched. The app
+          screens are built.
           Eight decisions from Kibarer and Meta Pacific now set the pace. Nothing on this page
           contains client data or contract wording.
         </p>
@@ -150,11 +151,13 @@
             is the approved version.
           </li>
           <li>
-            <strong>Five questions on the Leasehold Booking Form.</strong> Do the signature lines
+            <strong>Six questions on the Leasehold Booking Form.</strong> Do the signature lines
             stay blank for signing by hand, or does the app fill them? The form has room for one
             lessee, so how is a second lessee listed? Where does the vendor's name go, since the
             form has no line for it? Which currency do Total Price and Booking Fee show? What are
-            the six empty rows after the bank details for?
+            the six empty rows after the bank details for? With a picture in the Map box, the
+            form's own layout moves the lessee's signature to the next page, away from the
+            vendor's. Should the template start the pictures on a new page?
           </li>
           <li>
             <strong>Hosting.</strong> Approve a Firebase billing account on the Blaze plan.
@@ -173,9 +176,9 @@
             <tr><td>Templates loaded as fixed, checksummed masters</td><td class="num">9 (002A pending)</td></tr>
             <tr><td>Templates with a field map</td><td class="num">1 (001A, awaiting approval)</td></tr>
             <tr><td>001A text fields located on the form</td><td class="num">26</td></tr>
-            <tr><td>001A image slots located (Map, 3D design)</td><td class="num">2</td></tr>
-            <tr><td>001A questions for Kibarer</td><td class="num">5 (decision 7)</td></tr>
-            <tr><td>Contract engine checks passing</td><td class="num">16 of 16</td></tr>
+            <tr><td>001A picture boxes working (Map, 3D design)</td><td class="num">2</td></tr>
+            <tr><td>001A questions for Kibarer</td><td class="num">6 (decision 7)</td></tr>
+            <tr><td>Contract engine checks passing</td><td class="num">27 of 27</td></tr>
             <tr><td>Letter and notice generator checks passing</td><td class="num">3 of 3</td></tr>
             <tr><td>App screens built</td><td class="num">7</td></tr>
             <tr><td>App online</td><td class="num">Not yet (decision 8)</td></tr>
@@ -183,14 +186,14 @@
         </table>
         <p class="note">
           The 001A master was refreshed from its Google Doc on 6 December. The other eight are
-          3 December copies, and each gets the same refresh before its fields are mapped. Image
-          slots are located, but placing pictures into the form is not built yet.
+          3 December copies, and each gets the same refresh before its fields are mapped. Pictures
+          are scaled to fit their box, at most 3 inches tall, without changing their shape.
         </p>
 
         <h2>What the engine test proves</h2>
         <p>
           Each run opens the current 001A master, fills all 26 text fields with made-up values,
-          and checks the result. The last three checks keep the older form layout covered for the
+          places a test map and a test 3D design, and checks the result. The last three checks keep the older form layout covered for the
           templates not yet refreshed. These are the checks from the latest run.
         </p>
         <table>
@@ -202,14 +205,25 @@
             <tr><td>The field map lists all 26 text fields</td><td class="pass">Pass</td></tr>
             <tr><td>The legal conditions inside the form are part of the comparison</td><td class="pass">Pass</td></tr>
             <tr><td>All 26 fields fill without an error</td><td class="pass">Pass</td></tr>
+            <tr><td>The test map (PNG) and 3D design (JPEG) go in without an error</td><td class="pass">Pass</td></tr>
+            <tr><td>Pictures keep their shape and fit their box, at most 3 inches tall</td><td class="pass">Pass</td></tr>
             <tr><td>Every line outside those fields matches the master word for word</td><td class="pass">Pass</td></tr>
-            <tr><td>Table rows, cells and images match the master</td><td class="pass">Pass</td></tr>
+            <tr><td>Table rows and cells match the master, with exactly two new pictures</td><td class="pass">Pass</td></tr>
+            <tr><td>The pictures sit in the Map and 3D design boxes and nowhere else</td><td class="pass">Pass</td></tr>
             <tr><td>Filled values keep the form's own font</td><td class="pass">Pass</td></tr>
             <tr><td>Each value reads back exactly from the saved file</td><td class="pass">Pass</td></tr>
+            <tr><td>Each picture is stored inside the saved file and linked correctly</td><td class="pass">Pass</td></tr>
+            <tr><td>JPEG pictures are registered so Word can open them</td><td class="pass">Pass</td></tr>
+            <tr><td>Picture ids are unique, so Word opens the file without a repair prompt</td><td class="pass">Pass</td></tr>
+            <tr><td>The saved file keeps the pictures in the right boxes</td><td class="pass">Pass</td></tr>
             <tr><td>A legal clause edited on purpose is caught and stops the contract</td><td class="pass">Pass</td></tr>
             <tr><td>The engine refuses to write over a field label</td><td class="pass">Pass</td></tr>
             <tr><td>The engine refuses to write over a signature line</td><td class="pass">Pass</td></tr>
             <tr><td>The engine refuses a field location the master does not have</td><td class="pass">Pass</td></tr>
+            <tr><td>The engine refuses a WebP file the browser has not converted</td><td class="pass">Pass</td></tr>
+            <tr><td>The engine refuses a picture over 10 MB</td><td class="pass">Pass</td></tr>
+            <tr><td>The engine refuses a picture placed on the Map label</td><td class="pass">Pass</td></tr>
+            <tr><td>The engine reads a JPEG's size correctly from the file</td><td class="pass">Pass</td></tr>
             <tr><td>A missing required field stops the contract before it is generated</td><td class="pass">Pass</td></tr>
             <tr><td>Older layout: filled fields leave the rest unchanged</td><td class="pass">Pass</td></tr>
             <tr><td>Older layout: structure unchanged</td><td class="pass">Pass</td></tr>
@@ -217,9 +231,11 @@
           </tbody>
         </table>
         <p class="note">
-          The filled test form was also opened and rendered page by page: values sit under
-          their labels, the conditions read exactly as in the master, and the signature lines
-          stay blank.
+          The filled test form was also opened in Microsoft Word and checked page by page:
+          values sit under their labels, the conditions read exactly as in the master, the
+          signature lines stay blank, and both pictures appear in their boxes. Uploads are also
+          prepared in the browser: phone photos are turned upright, WebP becomes PNG, and very
+          large pictures are reduced before they leave the device.
         </p>
 
         <h2>Two ways documents get made</h2>
