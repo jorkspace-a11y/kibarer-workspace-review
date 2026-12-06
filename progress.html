@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Kibarer Contract Workspace: progress review</title>
+    <style>
+      :root {
+        --ink: #152934;
+        --muted: #52636c;
+        --line: #dbe2e5;
+        --surface: #ffffff;
+        --canvas: #f2f5f6;
+        --primary: #104658;
+        --accent: #dc5927;
+        --pass: #1c6b3f;
+        color-scheme: light dark;
+        font: 16px/1.6 "Segoe UI", system-ui, sans-serif;
+        color: var(--ink);
+        background: var(--canvas);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #e4ecef;
+          --muted: #9db0b8;
+          --line: #2b3f48;
+          --surface: #13232b;
+          --canvas: #0c181e;
+          --primary: #7fc3d6;
+          --accent: #f08a5d;
+          --pass: #6fcf97;
+        }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      .page {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 40px 24px 64px;
+      }
+      .sheet {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 40px 44px;
+      }
+      .brand {
+        display: inline-block;
+        background: #ffffff;
+        border-radius: 4px;
+        padding: 6px 10px;
+      }
+      .brand img { height: 34px; display: block; }
+      h1 { font-size: 28px; line-height: 1.25; margin: 24px 0 4px; }
+      .meta { color: var(--muted); margin: 0 0 28px; font-size: 14px; }
+      h2 {
+        font-size: 19px;
+        margin: 40px 0 12px;
+        padding-top: 20px;
+        border-top: 1px solid var(--line);
+        color: var(--primary);
+      }
+      p, li {
+        text-align: justify;
+        hyphens: auto;
+      }
+      .lead {
+        font-size: 17px;
+        border-left: 3px solid var(--accent);
+        padding-left: 16px;
+      }
+      ol { padding-left: 22px; }
+      li { margin-bottom: 10px; }
+      li strong { color: var(--ink); }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 8px 0 4px;
+        font-size: 15px;
+      }
+      th, td {
+        text-align: left;
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      td.num { white-space: nowrap; font-weight: 600; }
+      .pass { color: var(--pass); font-weight: 600; white-space: nowrap; }
+      .note { font-size: 14px; color: var(--muted); }
+      a { color: var(--primary); }
+      footer { margin-top: 36px; font-size: 14px; color: var(--muted); }
+      @media (max-width: 560px) {
+        .page { padding: 16px 10px 40px; }
+        .sheet { padding: 24px 18px; }
+        h1 { font-size: 23px; }
+        th, td { padding: 8px 6px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <article class="sheet">
+        <span class="brand"><img src="assets/kibarer-property.png" alt="Kibarer Property" /></span>
+        <h1>Kibarer Contract Workspace: progress review</h1>
+        <p class="meta">Prepared for Chris, Meta Pacific. 6 December 2026.</p>
+
+        <p class="lead">
+          The contract engine works on Kibarer's real Leasehold Booking Form with test data, and
+          the app screens are built. Seven decisions from Kibarer and Meta Pacific now set the
+          pace. Nothing on this page contains client data or contract wording.
+        </p>
+
+        <h2>Decisions we need from you</h2>
+        <ol>
+          <li>
+            <strong>Template owner.</strong> Name the person at Kibarer who approves each contract
+            template and decides which of its fields staff may fill. No template reaches staff
+            until this person signs off its field map.
+          </li>
+          <li>
+            <strong>Pilot contract.</strong> Confirm 001A Booking Form Leasehold as the first
+            contract. The engine is already tested on it.
+          </li>
+          <li>
+            <strong>Approval step.</strong> The PRD requires a reviewer to approve each contract
+            before it counts as final. The sample-data mockup lets staff download a PDF straight
+            away. Tell us which rule applies.
+          </li>
+          <li>
+            <strong>CRM prefill.</strong> The PRD leaves CRM prefill out of the first release. The
+            mockup fills contract fields from a CRM deal. Tell us which rule applies.
+          </li>
+          <li>
+            <strong>Language differences in three masters.</strong> 002C leaves the deposit blank
+            in English and states 10% in Indonesian. 004 and 005 fill nationality and address in
+            one language and leave them blank in the other. Kibarer needs to say which version is
+            correct before those fields are mapped.
+          </li>
+          <li>
+            <strong>002A master.</strong> Confirm that the current Google Doc of ITP KD as seller
+            is the approved version.
+          </li>
+          <li>
+            <strong>Hosting.</strong> Approve a Firebase billing account on the Blaze plan.
+            Server-side document generation cannot go online without one. Pilot volume should
+            stay inside the free monthly quota.
+          </li>
+        </ol>
+
+        <h2>Where it stands</h2>
+        <table>
+          <thead>
+            <tr><th>Item</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Contract templates in scope</td><td class="num">10</td></tr>
+            <tr><td>Templates loaded as fixed, checksummed masters</td><td class="num">9 (002A pending)</td></tr>
+            <tr><td>Templates with a field map</td><td class="num">1 (001A, partial)</td></tr>
+            <tr><td>001A fields anchored with certainty</td><td class="num">7</td></tr>
+            <tr><td>001A fields waiting for manual confirmation</td><td class="num">24</td></tr>
+            <tr><td>Contract engine checks passing</td><td class="num">9 of 9</td></tr>
+            <tr><td>Letter and notice generator checks passing</td><td class="num">3 of 3</td></tr>
+            <tr><td>App screens built</td><td class="num">7</td></tr>
+            <tr><td>App online</td><td class="num">Not yet (decision 7)</td></tr>
+          </tbody>
+        </table>
+        <p class="note">
+          The nine loaded masters are a 3 December copy. The Google Docs changed on 4 and
+          5 December, so the masters get refreshed before field mapping continues.
+        </p>
+
+        <h2>What the engine test proves</h2>
+        <p>
+          Each run opens the real 001A master, fills the seven mapped fields with made-up values,
+          and checks the result. These are the checks from the latest run.
+        </p>
+        <table>
+          <thead>
+            <tr><th>Check</th><th>Result</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>All seven mapped fields fill without an error</td><td class="pass">Pass</td></tr>
+            <tr><td>Every paragraph outside those fields matches the master word for word</td><td class="pass">Pass</td></tr>
+            <tr><td>Tables, text boxes and paragraph counts match the master</td><td class="pass">Pass</td></tr>
+            <tr><td>The output file differs from the master, so the values were written</td><td class="pass">Pass</td></tr>
+            <tr><td>Each value reads back exactly from the saved file</td><td class="pass">Pass</td></tr>
+            <tr><td>Test setup: one clause is edited on purpose</td><td class="pass">Pass</td></tr>
+            <tr><td>The engine catches that edited clause and stops</td><td class="pass">Pass</td></tr>
+            <tr><td>A missing required field stops the contract before it is generated</td><td class="pass">Pass</td></tr>
+            <tr><td>The engine refuses to write over text already in the master</td><td class="pass">Pass</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Two ways documents get made</h2>
+        <p>
+          <strong>Contracts.</strong> The engine opens Kibarer's own master, writes approved
+          values into approved blanks, and confirms everything else is unchanged. A reviewer then
+          approves the result. The legal wording always comes from the master, never from the app.
+        </p>
+        <p>
+          <strong>Letters and notices.</strong> A second generator builds a new document from a
+          short form, for papers that have no Kibarer master, such as a cover letter or a site
+          visit notice. It is never used for the ten contracts.
+        </p>
+
+        <h2>What happens after your answers</h2>
+        <ol>
+          <li>Refresh the nine masters from the current Google Docs and add 002A.</li>
+          <li>Finish the 001A field map with the template owner, using the field specification Codex prepared for all ten templates.</li>
+          <li>Create the Firebase project, put the app online with test accounts, and run 001A from form to approved contract.</li>
+          <li>Send you and the template owner the first generated 001A, its check report and any open questions.</li>
+          <li>Map the other nine contracts one at a time, with the same checks on each.</li>
+        </ol>
+
+        <footer>
+          Clickable layout preview with sample data: <a href="./">Kibarer Marketing Workspace mockup</a>.
+          This page uses test data only. Contract masters and client details stay in the private
+          repository.
+        </footer>
+      </article>
+    </div>
+  </body>
+</html>
