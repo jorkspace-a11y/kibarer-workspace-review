@@ -386,7 +386,42 @@ function recordDocumentDownload(form, template, values) {
   return doc.id;
 }
 
-function generateBuilderDownload(form) {
+let pdfToolsPromise;
+
+function loadPdfTools() {
+  if (pdfToolsPromise) return pdfToolsPromise;
+  const scripts = ["vendor/pdfmake.min.js", "vendor/vfs_fonts.js"].map(
+    (src) => {
+      const script = document.createElement("script");
+      script.src = src;
+      // Fetch together and execute the font registration after the engine.
+      script.async = false;
+      return script;
+    },
+  );
+  const loads = scripts.map(
+    (script) =>
+      new Promise((resolve, reject) => {
+        script.onload = resolve;
+        script.onerror = reject;
+      }),
+  );
+  document.head.append(...scripts);
+  pdfToolsPromise = Promise.allSettled(loads).then((results) => {
+    if (
+      results.some((result) => result.status === "rejected") ||
+      typeof window.pdfMake?.createPdf !== "function"
+    ) {
+      scripts.forEach((script) => script.remove());
+      pdfToolsPromise = null;
+      throw new Error("PDF tools unavailable");
+    }
+    return window.pdfMake;
+  });
+  return pdfToolsPromise;
+}
+
+async function generateBuilderDownload(form) {
   if (
     form.dataset.generating === "true" ||
     form.querySelector('[data-processing="true"]') ||
@@ -404,11 +439,15 @@ function generateBuilderDownload(form) {
   const images = { ...builderImages(form) };
   form.dataset.generating = "true";
   button.disabled = true;
-  status.textContent = "Preparing your PDF…";
+  status.textContent = "Loading PDF tools…";
   try {
-    window.pdfMake
+    const pdfMake = await loadPdfTools();
+    if (!form.isConnected) return;
+    status.textContent = "Preparing your PDF…";
+    pdfMake
       .createPdf(samplePdf(template, values, images))
       .getBlob(async (blob) => {
+        if (!form.isConnected) return;
         if (link.href.startsWith("blob:")) URL.revokeObjectURL(link.href);
         link.href = URL.createObjectURL(blob);
         link.download = `Kibarer-${template[0]}-Sample.pdf`;
@@ -429,9 +468,9 @@ function generateBuilderDownload(form) {
       });
   } catch {
     status.textContent =
-      "The PDF could not be prepared. Reload this page and try again.";
+      "The PDF could not be prepared. Try Download PDF again.";
     delete form.dataset.generating;
-    button.disabled = false;
+    if (form.isConnected) refreshBuilder(form);
   }
 }
 
