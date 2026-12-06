@@ -555,6 +555,7 @@ td .btn {
 }
 .paper dd {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 .paper .muted {
   display: block;
@@ -770,6 +771,15 @@ dialog::backdrop {
 }
 .builder-input input {
   width: 100%;
+}
+.builder-price .field[hidden] {
+  display: none;
+}
+.builder-price .field + .field {
+  margin-top: 8px;
+}
+.builder-price .field small {
+  color: var(--muted);
 }
 .field-mark {
   display: grid;

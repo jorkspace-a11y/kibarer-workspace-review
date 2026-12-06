@@ -297,9 +297,9 @@ const formFields = [
   ["date", "Document date"],
 ];
 function fieldsFor(code) {
-  if (
-    ["001A", "001B", "002A", "002B", "002C", "003", "005", "006"].includes(code)
-  )
+  const price = priceDetails(code);
+  if (price) return [...formFields, [price.primary, price.label]];
+  if (["002B", "002C", "005", "006"].includes(code))
     return [...formFields, ["amount", "Value (IDR)"]];
   return formFields;
 }
@@ -310,7 +310,7 @@ function paper(template, values, images = {}) {
     <dl>${fieldsFor(template[0])
       .map(
         ([key, label]) =>
-          `<dt>${label}</dt><dd>${esc(key === "amount" && values[key] ? money(Number(values[key])) : values[key] || "Not filled in")}</dd>`,
+          `<dt>${label}</dt><dd>${esc(documentFieldValue(template[0], key, values) || "Not filled in")}</dd>`,
       )
       .join("")}</dl>
     ${imagePreview(template[0], images)}
