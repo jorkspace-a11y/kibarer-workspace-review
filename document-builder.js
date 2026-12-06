@@ -25,8 +25,15 @@ function documentBuilder(code, dealId, saved) {
     amount: deal ? String(deal.amount) : "",
   };
   const fields = fieldsFor(template[0]);
+  const attachments = imageSlotsFor(template[0]);
+  const required =
+    fields.length + attachments.filter((slot) => slot.required).length;
   const complete = fields.filter(([key]) => values[key]?.trim()).length;
   const firstIncomplete = fields.findIndex(([key]) => !values[key]?.trim());
+  const openField =
+    firstIncomplete < 0 && attachments.some((slot) => slot.required)
+      ? fields.length
+      : Math.max(firstIncomplete, 0);
 
   return `${heading("Build a document", "Choose a template, fill in the details, and download a PDF.")}
     <div class="builder-layout">
@@ -43,8 +50,8 @@ function documentBuilder(code, dealId, saved) {
         }
         ${deal ? `<p class="muted builder-context">Prefilled from ${esc(deal.name)}. You can edit any field.</p>` : ""}
         <div class="builder-progress">
-          <div class="row-between"><label for="required-progress">Required fields</label><output id="builder-count" aria-live="polite">${complete} of ${fields.length} complete</output></div>
-          <progress id="required-progress" value="${complete}" max="${fields.length}"></progress>
+          <div class="row-between"><label for="required-progress">Required details</label><output id="builder-count" aria-live="polite">${complete} of ${required} complete</output></div>
+          <progress id="required-progress" value="${complete}" max="${required}"></progress>
         </div>
         <div class="builder-fields">
           ${fields
@@ -52,7 +59,7 @@ function documentBuilder(code, dealId, saved) {
               const filled = Boolean(values[key]?.trim());
               const type =
                 key === "date" ? "date" : key === "amount" ? "number" : "text";
-              return `<details class="builder-field" name="guided-fields" ${index === Math.max(firstIncomplete, 0) ? "open" : ""}>
+              return `<details class="builder-field" name="guided-fields" ${index === openField ? "open" : ""}>
               <summary>
                 <span class="field-mark" aria-hidden="true">${filled ? "✓" : index + 1}</span>
                 <span class="field-title">${label} <span class="field-required" aria-hidden="true">*</span></span>
@@ -65,17 +72,22 @@ function documentBuilder(code, dealId, saved) {
                 </label>
                 <div class="row-between">
                   <small id="guide-${key}">${builderHelp[key]}</small>
-                  ${index < fields.length - 1 ? `<button type="button" class="btn" data-builder-next ${filled ? "" : "disabled"}>Next</button>` : ""}
+                  ${index < fields.length + attachments.length - 1 ? `<button type="button" class="btn" data-builder-next ${filled ? "" : "disabled"}>Next</button>` : ""}
                 </div>
               </div>
             </details>`;
             })
             .join("")}
+          ${attachments.map((slot, index) => imageField(slot, fields.length + index, openField === fields.length + index)).join("")}
         </div>
-        <button id="builder-download" class="btn primary" type="submit" ${complete !== fields.length ? "disabled" : ""}>Download PDF</button>
-        <small class="builder-disclosure">Sample PDF for review.</small>
-        <p id="builder-message" role="status" aria-live="polite"></p>
-        <a id="builder-file" class="inline-link" hidden>Save generated PDF</a>
+        <div class="builder-actions">
+          <div class="builder-download-row">
+            <button id="builder-download" class="btn primary" type="submit" ${complete !== required ? "disabled" : ""}>Download PDF</button>
+            <small id="download-requirements">${requirementsMessage(complete, required)}</small>
+          </div>
+          <p id="builder-message" role="status" aria-live="polite"></p>
+          <a id="builder-file" class="inline-link" hidden>Save generated PDF</a>
+        </div>
       </form>
       <aside class="builder-preview" aria-label="Document preview">
         <h2>Preview</h2>
@@ -98,14 +110,31 @@ function builderValues(form) {
   );
 }
 
+function requirementsMessage(complete, required) {
+  const remaining = required - complete;
+  return remaining === 0
+    ? "Sample PDF for review."
+    : `${remaining} required ${remaining === 1 ? "item" : "items"} left`;
+}
+
 function refreshBuilder(form) {
   const inputs = builderFields(form);
-  const complete = inputs.filter(fieldIsComplete).length;
+  const images = builderImages(form);
+  const slots = imageSlotsFor(form.dataset.code);
+  const requiredSlots = slots.filter((slot) => slot.required);
+  const complete =
+    inputs.filter(fieldIsComplete).length +
+    requiredSlots.filter((slot) => images[slot.key]).length;
+  const required = inputs.length + requiredSlots.length;
+  const processing = Boolean(form.querySelector('[data-processing="true"]'));
   form.querySelector("progress").value = complete;
   form.querySelector("output").textContent =
-    `${complete} of ${inputs.length} complete`;
+    `${complete} of ${required} complete`;
+  form.querySelector("#download-requirements").textContent = processing
+    ? "Preparing image…"
+    : requirementsMessage(complete, required);
   form.querySelector("#builder-download").disabled =
-    complete !== inputs.length || form.dataset.generating === "true";
+    complete !== required || processing || form.dataset.generating === "true";
   for (const [index, input] of inputs.entries()) {
     const section = input.closest("details");
     const valid = fieldIsComplete(input);
@@ -114,10 +143,24 @@ function refreshBuilder(form) {
     const next = section.querySelector("[data-builder-next]");
     if (next) next.disabled = !valid;
   }
+  for (const [index, slot] of slots.entries()) {
+    const section = form.querySelector(`[data-image-slot="${slot.key}"]`);
+    const asset = images[slot.key];
+    section.querySelector(".field-mark").textContent = asset
+      ? "✓"
+      : inputs.length + index + 1;
+    section.classList.toggle("is-complete", Boolean(asset));
+    const filename = section.querySelector(".image-filename");
+    const pickedFile = section.querySelector("[data-builder-image]").files[0];
+    filename.hidden = !asset || pickedFile?.name === asset.name;
+    filename.textContent = asset?.name ?? "";
+    section.querySelector("[data-remove-image]").hidden = !asset;
+  }
   const template = catalog.find(([code]) => code === form.dataset.code);
   document.getElementById("paper-preview").innerHTML = paper(
     template,
     builderValues(form),
+    images,
   );
 }
 
@@ -139,7 +182,7 @@ function guideLogo() {
   }
 }
 
-function samplePdf(template, values) {
+function samplePdf(template, values, images) {
   const logo = guideLogo();
   return {
     pageSize: "A4",
@@ -170,6 +213,18 @@ function samplePdf(template, values) {
         fontSize: 9,
         margin: [0, 16, 0, 0],
       },
+      ...imageSlotsFor(template[0])
+        .filter((slot) => images[slot.key])
+        .flatMap((slot) => [
+          {
+            text: slot.label,
+            pageBreak: "before",
+            bold: true,
+            fontSize: 17,
+            margin: [0, 0, 0, 15],
+          },
+          { image: images[slot.key].url, fit: [499, 680], alignment: "center" },
+        ]),
     ],
     footer: {
       margin: [48, 5, 48, 0],
@@ -205,12 +260,17 @@ function recordDocumentDownload(form, template, values) {
   doc.values = values;
   doc.history.push("Sample PDF generated");
   save();
+  return doc.id;
 }
 
 function generateBuilderDownload(form) {
   if (
     form.dataset.generating === "true" ||
-    !builderFields(form).every(fieldIsComplete)
+    form.querySelector('[data-processing="true"]') ||
+    !builderFields(form).every(fieldIsComplete) ||
+    imageSlotsFor(form.dataset.code).some(
+      (slot) => slot.required && !builderImages(form)[slot.key],
+    )
   )
     return;
   const button = form.querySelector("#builder-download");
@@ -218,21 +278,32 @@ function generateBuilderDownload(form) {
   const link = form.querySelector("#builder-file");
   const template = catalog.find(([code]) => code === form.dataset.code);
   const values = builderValues(form);
+  const images = { ...builderImages(form) };
   form.dataset.generating = "true";
   button.disabled = true;
   status.textContent = "Preparing your PDF…";
   try {
-    window.pdfMake.createPdf(samplePdf(template, values)).getBlob((blob) => {
-      if (link.href.startsWith("blob:")) URL.revokeObjectURL(link.href);
-      link.href = URL.createObjectURL(blob);
-      link.download = `Kibarer-${template[0]}-Sample.pdf`;
-      link.hidden = false;
-      link.click();
-      recordDocumentDownload(form, template, values);
-      status.textContent = "Your PDF is ready.";
-      delete form.dataset.generating;
-      button.disabled = !builderFields(form).every(fieldIsComplete);
-    });
+    window.pdfMake
+      .createPdf(samplePdf(template, values, images))
+      .getBlob(async (blob) => {
+        if (link.href.startsWith("blob:")) URL.revokeObjectURL(link.href);
+        link.href = URL.createObjectURL(blob);
+        link.download = `Kibarer-${template[0]}-Sample.pdf`;
+        link.hidden = false;
+        link.click();
+        const id = recordDocumentDownload(form, template, values);
+        status.textContent = "Your PDF is ready.";
+        delete form.dataset.generating;
+        if (form.isConnected) refreshBuilder(form);
+        if (imageSlotsFor(template[0]).length) {
+          try {
+            await useImageStore("readwrite", (store) => store.put(images, id));
+          } catch {
+            status.textContent =
+              "Your PDF is ready. Add the images again if you reopen this document.";
+          }
+        }
+      });
   } catch {
     status.textContent =
       "The PDF could not be prepared. Reload this page and try again.";

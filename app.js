@@ -304,7 +304,7 @@ function fieldsFor(code) {
   return formFields;
 }
 
-function paper(template, values) {
+function paper(template, values, images = {}) {
   return `<article class="paper" aria-label="Sample document preview">
     <div class="paper-head"><img src="assets/kibarer-property.png" alt="Kibarer Property"><h2>${esc(template[2])}</h2></div>
     <dl>${fieldsFor(template[0])
@@ -313,6 +313,7 @@ function paper(template, values) {
           `<dt>${label}</dt><dd>${esc(key === "amount" && values[key] ? money(Number(values[key])) : values[key] || "Not filled in")}</dd>`,
       )
       .join("")}</dl>
+    ${imagePreview(template[0], images)}
     <small class="muted">Sample document for review.</small></article>`;
 }
 
@@ -430,6 +431,7 @@ function render() {
       `${heading("Activities", "Manage follow-ups across deals.")}<section class="panel"><h2>Follow-up list</h2>${activities()}</section>`,
   };
   main.innerHTML = pages[page]();
+  restoreBuilderImages(main.querySelector("#guided-builder"));
 }
 
 document.addEventListener("click", (event) => {
