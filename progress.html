@@ -113,9 +113,10 @@
         <p class="meta">Prepared for Chris, Meta Pacific. 6 December 2026.</p>
 
         <p class="lead">
-          The contract engine works on Kibarer's real Leasehold Booking Form with test data, and
-          the app screens are built. Seven decisions from Kibarer and Meta Pacific now set the
-          pace. Nothing on this page contains client data or contract wording.
+          The contract engine fills every text field on Kibarer's current Leasehold Booking Form
+          with test data and leaves the legal wording untouched, and the app screens are built.
+          Eight decisions from Kibarer and Meta Pacific now set the pace. Nothing on this page
+          contains client data or contract wording.
         </p>
 
         <h2>Decisions we need from you</h2>
@@ -149,6 +150,13 @@
             is the approved version.
           </li>
           <li>
+            <strong>Five questions on the Leasehold Booking Form.</strong> Do the signature lines
+            stay blank for signing by hand, or does the app fill them? The form has room for one
+            lessee, so how is a second lessee listed? Where does the vendor's name go, since the
+            form has no line for it? Which currency do Total Price and Booking Fee show? What are
+            the six empty rows after the bank details for?
+          </li>
+          <li>
             <strong>Hosting.</strong> Approve a Firebase billing account on the Blaze plan.
             Server-side document generation cannot go online without one. Pilot volume should
             stay inside the free monthly quota.
@@ -163,41 +171,56 @@
           <tbody>
             <tr><td>Contract templates in scope</td><td class="num">10</td></tr>
             <tr><td>Templates loaded as fixed, checksummed masters</td><td class="num">9 (002A pending)</td></tr>
-            <tr><td>Templates with a field map</td><td class="num">1 (001A, partial)</td></tr>
-            <tr><td>001A fields anchored with certainty</td><td class="num">7</td></tr>
-            <tr><td>001A fields waiting for manual confirmation</td><td class="num">24</td></tr>
-            <tr><td>Contract engine checks passing</td><td class="num">9 of 9</td></tr>
+            <tr><td>Templates with a field map</td><td class="num">1 (001A, awaiting approval)</td></tr>
+            <tr><td>001A text fields located on the form</td><td class="num">26</td></tr>
+            <tr><td>001A image slots located (Map, 3D design)</td><td class="num">2</td></tr>
+            <tr><td>001A questions for Kibarer</td><td class="num">5 (decision 7)</td></tr>
+            <tr><td>Contract engine checks passing</td><td class="num">16 of 16</td></tr>
             <tr><td>Letter and notice generator checks passing</td><td class="num">3 of 3</td></tr>
             <tr><td>App screens built</td><td class="num">7</td></tr>
-            <tr><td>App online</td><td class="num">Not yet (decision 7)</td></tr>
+            <tr><td>App online</td><td class="num">Not yet (decision 8)</td></tr>
           </tbody>
         </table>
         <p class="note">
-          The nine loaded masters are a 3 December copy. The Google Docs changed on 4 and
-          5 December, so the masters get refreshed before field mapping continues.
+          The 001A master was refreshed from its Google Doc on 6 December. The other eight are
+          3 December copies, and each gets the same refresh before its fields are mapped. Image
+          slots are located, but placing pictures into the form is not built yet.
         </p>
 
         <h2>What the engine test proves</h2>
         <p>
-          Each run opens the real 001A master, fills the seven mapped fields with made-up values,
-          and checks the result. These are the checks from the latest run.
+          Each run opens the current 001A master, fills all 26 text fields with made-up values,
+          and checks the result. The last three checks keep the older form layout covered for the
+          templates not yet refreshed. These are the checks from the latest run.
         </p>
         <table>
           <thead>
             <tr><th>Check</th><th>Result</th></tr>
           </thead>
           <tbody>
-            <tr><td>All seven mapped fields fill without an error</td><td class="pass">Pass</td></tr>
-            <tr><td>Every paragraph outside those fields matches the master word for word</td><td class="pass">Pass</td></tr>
-            <tr><td>Tables, text boxes and paragraph counts match the master</td><td class="pass">Pass</td></tr>
-            <tr><td>The output file differs from the master, so the values were written</td><td class="pass">Pass</td></tr>
+            <tr><td>The master matches its recorded fingerprint, so nobody has changed it</td><td class="pass">Pass</td></tr>
+            <tr><td>The field map lists all 26 text fields</td><td class="pass">Pass</td></tr>
+            <tr><td>The legal conditions inside the form are part of the comparison</td><td class="pass">Pass</td></tr>
+            <tr><td>All 26 fields fill without an error</td><td class="pass">Pass</td></tr>
+            <tr><td>Every line outside those fields matches the master word for word</td><td class="pass">Pass</td></tr>
+            <tr><td>Table rows, cells and images match the master</td><td class="pass">Pass</td></tr>
+            <tr><td>Filled values keep the form's own font</td><td class="pass">Pass</td></tr>
             <tr><td>Each value reads back exactly from the saved file</td><td class="pass">Pass</td></tr>
-            <tr><td>Test setup: one clause is edited on purpose</td><td class="pass">Pass</td></tr>
-            <tr><td>The engine catches that edited clause and stops</td><td class="pass">Pass</td></tr>
+            <tr><td>A legal clause edited on purpose is caught and stops the contract</td><td class="pass">Pass</td></tr>
+            <tr><td>The engine refuses to write over a field label</td><td class="pass">Pass</td></tr>
+            <tr><td>The engine refuses to write over a signature line</td><td class="pass">Pass</td></tr>
+            <tr><td>The engine refuses a field location the master does not have</td><td class="pass">Pass</td></tr>
             <tr><td>A missing required field stops the contract before it is generated</td><td class="pass">Pass</td></tr>
-            <tr><td>The engine refuses to write over text already in the master</td><td class="pass">Pass</td></tr>
+            <tr><td>Older layout: filled fields leave the rest unchanged</td><td class="pass">Pass</td></tr>
+            <tr><td>Older layout: structure unchanged</td><td class="pass">Pass</td></tr>
+            <tr><td>Older layout: refuses to write over existing text</td><td class="pass">Pass</td></tr>
           </tbody>
         </table>
+        <p class="note">
+          The filled test form was also opened and rendered page by page: values sit under
+          their labels, the conditions read exactly as in the master, and the signature lines
+          stay blank.
+        </p>
 
         <h2>Two ways documents get made</h2>
         <p>
@@ -213,8 +236,8 @@
 
         <h2>What happens after your answers</h2>
         <ol>
-          <li>Refresh the nine masters from the current Google Docs and add 002A.</li>
-          <li>Finish the 001A field map with the template owner, using the field specification Codex prepared for all ten templates.</li>
+          <li>The template owner approves the 001A field map and answers its five questions.</li>
+          <li>Refresh the other eight masters from the current Google Docs and add 002A.</li>
           <li>Create the Firebase project, put the app online with test accounts, and run 001A from form to approved contract.</li>
           <li>Send you and the template owner the first generated 001A, its check report and any open questions.</li>
           <li>Map the other nine contracts one at a time, with the same checks on each.</li>
