@@ -1,5 +1,6 @@
 const ecbRatesEndpoint =
   "https://data-api.ecb.europa.eu/service/data/EXR/D.USD+IDR.EUR.SP00.A?lastNObservations=1&format=csvdata&detail=dataonly";
+const referenceRateHint = "Enter either amount to calculate the other.";
 const rateNumber = new Intl.NumberFormat("en", { maximumFractionDigits: 8 });
 const rateDate = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -38,7 +39,8 @@ function referenceRateControls(currency, values) {
   const hasQuote = quote?.currency === currency;
   return `<div class="builder-rate" data-builder-rate ${currency ? "" : "hidden"}>
     <button type="button" class="btn" data-use-reference-rate>Use latest ECB rate</button>
-    <small data-reference-status role="status">${hasQuote ? esc(referenceRateText(quote)) : ""}</small>
+    <button type="button" class="btn" data-unlink-reference-rate ${hasQuote ? "" : "hidden"}>Enter manually</button>
+    <small data-reference-status role="status">${hasQuote ? esc(referenceRateText(quote)) : referenceRateHint}</small>
     <input type="hidden" name="referenceQuote" value="${hasQuote ? esc(values.referenceQuote) : ""}" data-builder-currency>
   </div>`;
 }
@@ -108,67 +110,91 @@ function convertReferenceAmount(input, quote) {
     : String(rounded);
 }
 
-function setReferenceQuote(form, quote, message = "") {
+function setReferenceQuote(form, quote) {
   form.elements.referenceQuote.value = quote ? JSON.stringify(quote) : "";
+  form.querySelector("[data-unlink-reference-rate]").hidden = !quote;
   form.querySelector("[data-reference-status]").textContent = quote
     ? referenceRateText(quote)
-    : message;
+    : referenceRateHint;
+}
+
+function otherPriceInput(input) {
+  return input.form.elements[
+    input.name === "amount" ? "foreignAmount" : "amount"
+  ];
+}
+
+function referenceRateInput(form, price) {
+  const primary = form.elements[price.primary];
+  const secondary = form.elements[price.secondary];
+  const previous = readReferenceQuote(form.elements.referenceQuote.value);
+  const lastEdited = form.dataset.rateInput || previous?.input;
+  const hasEntry = (input) => input.value || input.validity.badInput;
+  return (
+    [primary, secondary].find(
+      (input) => input.name === lastEdited && hasEntry(input),
+    ) ?? (hasEntry(primary) || !hasEntry(secondary) ? primary : secondary)
+  );
 }
 
 function updateQuotedPrice(input) {
-  if (!input.closest(".builder-price")) return;
+  if (!input.matches('.builder-price input[type="number"]')) return;
   const { form } = input;
+  form.dataset.rateInput = input.name;
   const quote = readReferenceQuote(form.elements.referenceQuote.value);
   if (!quote) return;
-  if (input.matches("[data-builder-field]")) {
-    const equivalent = form.elements[priceDetails(form.dataset.code).secondary];
-    equivalent.value = convertReferenceAmount(input, quote);
-  } else {
-    setReferenceQuote(form, null);
-  }
+  otherPriceInput(input).value = convertReferenceAmount(input, quote);
+  setReferenceQuote(form, { ...quote, input: input.name });
 }
 
 document.addEventListener("click", async (event) => {
+  const unlink = event.target.closest("[data-unlink-reference-rate]");
+  if (unlink) {
+    setReferenceQuote(unlink.form, null);
+    unlink.form.querySelector("[data-use-reference-rate]").focus();
+    refreshBuilder(unlink.form);
+    return;
+  }
   const button = event.target.closest("[data-use-reference-rate]");
   if (!button) return;
   const { form } = button;
   const price = priceDetails(form.dataset.code);
-  const primary = form.elements[price.primary];
-  const equivalent = form.elements[price.secondary];
+  const input = referenceRateInput(form, price);
+  const equivalent = otherPriceInput(input);
   const currency = () =>
     price.currency || form.elements.equivalentCurrency.value;
   const requestedCurrency = currency();
+  const originalInput = input.value;
   const originalEquivalent = equivalent.value;
+  const originalQuote = form.elements.referenceQuote.value;
+  const sameEntry = () =>
+    form.isConnected &&
+    currency() === requestedCurrency &&
+    input.value === originalInput &&
+    equivalent.value === originalEquivalent &&
+    form.elements.referenceQuote.value === originalQuote;
   const status = form.querySelector("[data-reference-status]");
-  if (!primary.value || !primary.validity.valid) {
+  if (!input.value || !input.validity.valid) {
     status.textContent = "Enter a valid amount first.";
-    primary.focus();
+    input.focus();
     return;
   }
   button.disabled = true;
   status.textContent = "Checking the latest ECB rate…";
   try {
     const quote = await fetchReferenceQuote(requestedCurrency);
-    if (
-      !form.isConnected ||
-      currency() !== requestedCurrency ||
-      equivalent.value !== originalEquivalent
-    )
-      return;
-    const converted = convertReferenceAmount(primary, quote);
+    if (!sameEntry()) return;
+    const converted = convertReferenceAmount(input, quote);
     if (!converted) {
       status.textContent = "Enter an amount within the calculation range.";
       return;
     }
     equivalent.value = converted;
-    setReferenceQuote(form, quote);
+    form.dataset.rateInput = input.name;
+    setReferenceQuote(form, { ...quote, input: input.name });
     refreshBuilder(form);
   } catch {
-    if (
-      form.isConnected &&
-      currency() === requestedCurrency &&
-      equivalent.value === originalEquivalent
-    ) {
+    if (sameEntry()) {
       status.textContent =
         "Latest rate unavailable. Try again or enter the amount manually.";
     }
@@ -177,7 +203,9 @@ document.addEventListener("click", async (event) => {
       button.disabled = false;
       if (status.textContent === "Checking the latest ECB rate…") {
         const previous = readReferenceQuote(form.elements.referenceQuote.value);
-        status.textContent = previous ? referenceRateText(previous) : "";
+        status.textContent = previous
+          ? referenceRateText(previous)
+          : referenceRateHint;
       }
     }
   }

@@ -942,6 +942,12 @@ dialog::backdrop {
 .builder-rate .btn {
   min-height: 44px;
 }
+.builder-rate .btn[hidden] {
+  display: none;
+}
+[data-reference-status] {
+  flex-basis: 100%;
+}
 .field-mark {
   display: grid;
   place-items: center;

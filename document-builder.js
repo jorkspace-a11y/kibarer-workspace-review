@@ -492,6 +492,7 @@ document.addEventListener("change", (event) => {
     amount.value = "";
     amount.disabled = !value;
     amount.required = Boolean(value);
+    delete form.dataset.rateInput;
     form.querySelector("[data-builder-rate]").hidden = !value;
     setReferenceQuote(form, null);
     refreshBuilder(form);
