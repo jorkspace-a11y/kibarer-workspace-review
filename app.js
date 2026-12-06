@@ -411,7 +411,8 @@ function render() {
     links.some(([key]) => key === page),
   );
   const pageName = group[1].find(([key]) => key === page).at(-1);
-  document.getElementById("crumb").textContent = `${group[0]} / ${pageName}`;
+  document.getElementById("crumb").innerHTML =
+    `<span class="crumb-group">${group[0]}</span><span class="crumb-page">${pageName}</span>`;
   const currentLink = nav.querySelector('[aria-current="page"]');
   const pageLink = nav.querySelector(`a[href="#${page}"]`);
   if (currentLink !== pageLink) {
@@ -608,7 +609,11 @@ nav.innerHTML = navigation
   .map(
     ([label, items]) =>
       `<details class="nav-group" name="workspace-navigation">
-        <summary>${label}<span class="nav-chevron" aria-hidden="true"></span></summary>
+        <summary>
+          <span class="nav-symbol nav-symbol-${items[0][0]}" aria-hidden="true"></span>
+          <span>${label}</span>
+          <span class="nav-chevron" aria-hidden="true"></span>
+        </summary>
         <div class="nav-links">
           ${items.map(([key, name]) => `<a href="#${key}">${name}</a>`).join("")}
         </div>

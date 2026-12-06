@@ -106,7 +106,9 @@ small,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }
 .brand {
   margin-inline: 4px;
@@ -118,27 +120,24 @@ small,
   margin-left: -3px;
 }
 .nav-links {
-  margin: 3px 0 6px 10px;
-  padding-left: 7px;
+  margin: 2px 0 5px 18px;
+  padding-left: 9px;
   border-left: 1px solid var(--line);
 }
 .nav-links a {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 40px;
-  font-size: 14px;
-  padding: 8px 11px;
+  min-height: 38px;
+  font-size: 13px;
+  padding: 8px 10px;
   border-radius: var(--radius);
   color: var(--ink);
 }
-.nav-links a:hover,
 .nav-links a[aria-current="page"] {
-  background: #e2edf1;
+  background: #deebef;
   color: var(--primary);
-}
-.nav-links a[aria-current="page"] {
-  font-weight: 650;
+  font-weight: 700;
 }
 .nav-links a[aria-current="page"]::before {
   content: "";
@@ -149,35 +148,57 @@ small,
   background: var(--accent);
 }
 .nav-group + .nav-group {
-  margin-top: 10px;
+  margin-top: 4px;
 }
 .nav-group summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 46px;
-  padding: 7px 9px 7px 11px;
+  gap: 5px;
+  min-height: 44px;
+  padding: 7px 5px;
   list-style: none;
-  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 650;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   user-select: none;
 }
 .nav-group summary::-webkit-details-marker {
   display: none;
 }
+.nav-symbol {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+.nav-symbol::before {
+  content: "";
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+.nav-symbol-overview::before {
+  width: 15px;
+  height: 12px;
+  background:
+    linear-gradient(currentColor, currentColor) 33% center / 1px 70% no-repeat,
+    linear-gradient(currentColor, currentColor) 67% center / 1px 70% no-repeat;
+}
+.nav-symbol-builder::before {
+  width: 11px;
+  height: 14px;
+  background:
+    linear-gradient(currentColor, currentColor) center 4px / 5px 1px no-repeat,
+    linear-gradient(currentColor, currentColor) center 7px / 5px 1px no-repeat;
+}
 .nav-chevron {
   display: grid;
   place-items: center;
-  flex: 0 0 24px;
-  height: 24px;
-  border-radius: var(--radius);
-  background: var(--side);
+  flex: 0 0 14px;
+  height: 18px;
+  margin-left: auto;
 }
 .nav-chevron::after {
   content: "";
@@ -190,23 +211,25 @@ small,
 .nav-group[open] .nav-chevron::after {
   transform: translateY(2px) rotate(225deg);
 }
-.nav-group summary:hover,
 .nav-group:has([aria-current="page"]) summary {
   color: var(--primary);
-  background: var(--soft);
-  border-color: #c4dce4;
+  font-weight: 700;
 }
-.nav-group[open] summary {
-  border-color: #8eabb5;
+@media (hover: hover) {
+  .nav-group summary:hover,
+  .nav-links a:not([aria-current="page"]):hover {
+    background: #e8eef0;
+    color: var(--primary);
+  }
 }
 .nav-group summary:active {
-  background: #d6e7ec;
+  background: #e0eaed;
 }
 @media (prefers-reduced-motion: no-preference) {
   .nav-group summary {
     transition:
       background-color 150ms ease,
-      border-color 150ms ease;
+      color 150ms ease;
   }
   .nav-chevron::after {
     transition: transform 180ms ease;
@@ -252,6 +275,17 @@ small,
   padding: 0 32px;
   color: var(--muted);
   font-size: 13px;
+}
+#crumb {
+  min-width: 0;
+}
+.crumb-group::after {
+  content: " / ";
+  white-space: pre;
+}
+.crumb-page {
+  color: var(--ink);
+  font-weight: 650;
 }
 .demo-label {
   margin-left: auto;
@@ -684,10 +718,10 @@ dialog::backdrop {
 }
 @media (max-width: 1060px) {
   .side {
-    width: 188px;
+    width: 196px;
   }
   .shell {
-    margin-left: 188px;
+    margin-left: 196px;
   }
   main {
     padding-inline: 20px;
@@ -755,6 +789,21 @@ dialog::backdrop {
   .top {
     height: 54px;
     padding: 0 14px;
+    gap: 9px;
+  }
+  .crumb-group,
+  .crumb-page {
+    display: block;
+  }
+  .crumb-group {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .crumb-group::after {
+    content: none;
+  }
+  .demo-label {
+    white-space: nowrap;
   }
   main {
     padding: 20px 14px 32px;
