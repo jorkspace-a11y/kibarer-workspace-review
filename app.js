@@ -541,19 +541,64 @@ document.addEventListener("submit", (event) => {
 });
 
 const menu = document.getElementById("menu");
-const sidebar = document.querySelector(".side");
-menu.addEventListener("click", () => {
-  const expanded = sidebar.classList.toggle("open");
-  menu.setAttribute("aria-expanded", String(expanded));
-  menu.setAttribute(
-    "aria-label",
-    expanded ? "Close navigation" : "Open navigation",
-  );
+const sidebar = document.getElementById("sidebar");
+const shell = document.querySelector(".shell");
+const skipLink = document.querySelector(".skip");
+const mobileNavigation = window.matchMedia("(max-width: 730px)");
+
+function setNavigationOpen(open) {
+  document.body.classList.toggle("navigation-open", open);
+  menu.setAttribute("aria-expanded", String(open));
+  if (open) {
+    sidebar.setAttribute("role", "dialog");
+    sidebar.setAttribute("aria-modal", "true");
+    (
+      nav.querySelector("details[open] summary") ?? nav.querySelector("summary")
+    ).focus();
+  } else {
+    sidebar.removeAttribute("role");
+    sidebar.removeAttribute("aria-modal");
+  }
+  shell.inert = open;
+  skipLink.inert = open;
+}
+
+function dismissNavigation() {
+  setNavigationOpen(false);
+  menu.focus();
+}
+
+menu.addEventListener("click", () => setNavigationOpen(true));
+document
+  .getElementById("menu-close")
+  .addEventListener("click", dismissNavigation);
+document
+  .querySelector(".navigation-backdrop")
+  .addEventListener("click", dismissNavigation);
+sidebar.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || menu.getAttribute("aria-expanded") !== "true")
+    return;
+  event.preventDefault();
+  dismissNavigation();
+});
+sidebar.addEventListener("click", (event) => {
+  const link = event.target.closest("a");
+  if (
+    link?.hash !== location.hash ||
+    menu.getAttribute("aria-expanded") !== "true"
+  )
+    return;
+  setNavigationOpen(false);
+  main.focus({ preventScroll: true });
+});
+mobileNavigation.addEventListener("change", ({ matches }) => {
+  if (matches || menu.getAttribute("aria-expanded") !== "true") return;
+  setNavigationOpen(false);
+  if (document.activeElement === document.body)
+    nav.querySelector("summary").focus();
 });
 window.addEventListener("hashchange", () => {
-  sidebar.classList.remove("open");
-  menu.setAttribute("aria-expanded", "false");
-  menu.setAttribute("aria-label", "Open navigation");
+  setNavigationOpen(false);
   if (modal.open) modal.close();
   render();
   window.scrollTo(0, 0);
@@ -562,9 +607,11 @@ window.addEventListener("hashchange", () => {
 nav.innerHTML = navigation
   .map(
     ([label, items]) =>
-      `<details class="nav-group" open>
-        <summary>${label}</summary>
-        ${items.map(([key, name]) => `<a href="#${key}">${name}</a>`).join("")}
+      `<details class="nav-group" name="workspace-navigation">
+        <summary>${label}<span class="nav-chevron" aria-hidden="true"></span></summary>
+        <div class="nav-links">
+          ${items.map(([key, name]) => `<a href="#${key}">${name}</a>`).join("")}
+        </div>
       </details>`,
   )
   .join("");

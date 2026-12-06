@@ -6,21 +6,32 @@
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#ffffff" />
     <title>Kibarer Marketing Workspace</title>
-    <link rel="stylesheet" href="styles.css?v=5" />
+    <link rel="stylesheet" href="styles.css?v=6" />
     <script src="fixtures.js" defer></script>
     <script src="vendor/pdfmake.min.js" defer></script>
     <script src="vendor/vfs_fonts.js" defer></script>
     <script src="builder-images.js?v=4" defer></script>
     <script src="document-builder.js?v=5" defer></script>
-    <script src="app.js?v=5" defer></script>
+    <script src="app.js?v=6" defer></script>
     <script src="pipeline-drag.js" defer></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <aside class="side" aria-label="Sidebar">
-      <a class="brand" href="#builder">
-        <img src="assets/kibarer-property.png" alt="Kibarer Property" />
-      </a>
+    <div class="navigation-backdrop" aria-hidden="true"></div>
+    <aside class="side" id="sidebar" aria-label="Workspace navigation">
+      <div class="side-header">
+        <a class="brand" href="#builder">
+          <img src="assets/kibarer-property.png" alt="Kibarer Property" />
+        </a>
+        <button
+          type="button"
+          class="icon-btn"
+          id="menu-close"
+          aria-label="Close navigation"
+        >
+          ×
+        </button>
+      </div>
       <nav aria-label="Main navigation" id="nav"></nav>
       <div class="workspace">Marketing Workspace</div>
     </aside>
@@ -32,6 +43,7 @@
           class="icon-btn mobile"
           aria-label="Open navigation"
           aria-expanded="false"
+          aria-controls="sidebar"
         >
           ☰
         </button>
