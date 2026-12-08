@@ -920,6 +920,22 @@ dialog::backdrop {
 .builder-field-body .row-between {
   margin-top: 8px;
 }
+.review-input {
+  display: block;
+  margin: 0 0 12px;
+}
+.review-input-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.review-input > small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.review-next {
+  min-height: 44px;
+}
 .builder-input input {
   width: 100%;
 }

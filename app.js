@@ -291,17 +291,74 @@ function documentList() {
   );
 }
 
-const formFields = [
-  ["party", "Party name"],
-  ["property", "Property or project"],
-  ["date", "Document date"],
-];
+const otherReviewSections = {
+  "002C": [
+    ["Parties", [["party", "Buyer", "text", true], ["seller", "Seller", "text", false]]],
+    ["Property and signing", [["property", "Property", "text", true], ["date", "Document date", "date", true]]],
+    ["Sale price and payments", [
+      ["amount", "Sale price (IDR)", "idr", true],
+      ["land_building_price", "Land and building price (IDR)", "idr", false],
+      ["contents_price", "FF&E price (IDR)", "idr", false],
+      ["escrow", "Booking and deposit escrow", "text", false],
+      ["balance_payee", "Balance payment recipient", "text", false],
+    ]],
+  ],
+  "003": [
+    ["Parties", [["party", "Lessor", "text", true], ["lessee", "Lessee", "text", false]]],
+    ["Lease object", [["property", "Lease object", "text", true], ["date", "Document date", "date", true]]],
+    ["Lease price", [
+      ["foreignAmount", "Lease price (USD)", "number", true],
+      ["bank_selling_rate", "Bank selling rate (IDR per USD)", "number", false],
+      ["payment_date", "Payment date", "date", false],
+      ["inventory_reference", "Inventory list reference", "text", false],
+    ]],
+  ],
+  "004": [
+    ["Parties", [["party", "Disclosing party", "text", true], ["receiving_party", "Receiving party", "text", false]]],
+    ["Agreement details", [["property", "Project or transaction", "text", true], ["date", "Document date", "date", true]]],
+  ],
+  "005": [
+    ["Parties", [["party", "First party", "text", true], ["contractor", "Contractor", "text", false]]],
+    ["Project and signing", [
+      ["property", "Project", "text", true], ["date", "Document date", "date", true],
+      ["plans_reference", "Plans and specifications reference", "text", false],
+    ]],
+    ["Price and installments", [
+      ["amount", "Construction price (IDR)", "idr", true],
+      ["first_payment", "First payment (IDR)", "idr", false],
+      ["second_payment", "Second payment (IDR)", "idr", false],
+      ["balance", "Balance (IDR)", "idr", false],
+    ]],
+  ],
+  "006": [
+    ["Parties", [["party", "Project Manager", "text", true], ["landowner", "Landowner", "text", false]]],
+    ["Project and signing", [
+      ["property", "Project or lease object", "text", true], ["date", "Document date", "date", true],
+      ["underlying_agreement", "Underlying agreement reference", "text", false],
+    ]],
+  ],
+  "007": [
+    ["Partner details", [["party", "Partner", "text", true], ["date", "Document date", "date", true]]],
+    ["Membership", [
+      ["membership_tier", "Tier", "tier", false],
+      ["billing_cadence", "Billing cadence", "billing", false],
+      ["amount", "Membership fee (IDR)", "idr", false],
+    ]],
+    ["Developer commission", [
+      ["commission_currency", "Developer payment currency", "foreign", false],
+      ["developer_payment", "Developer payment amount", "number", false],
+      ["developer_payment_date", "Developer payment date", "date", false],
+      ["commission_rate", "Bank Indonesia middle rate", "number", false],
+    ]],
+  ],
+};
+
+function sectionsFor(code) {
+  return mappedReviewSections[code] ?? otherReviewSections[code] ?? [];
+}
+
 function fieldsFor(code) {
-  const price = priceDetails(code);
-  if (price) return [...formFields, [price.primary, price.label]];
-  if (["002B", "002C", "005", "006"].includes(code))
-    return [...formFields, ["amount", "Value (IDR)"]];
-  return formFields;
+  return sectionsFor(code).flatMap(([, fields]) => fields);
 }
 
 function paper(template, values, images = {}) {
@@ -310,7 +367,7 @@ function paper(template, values, images = {}) {
     <dl>${documentRowsFor(template[0], values)
       .map(
         ([label, value]) =>
-          `<dt>${label}</dt><dd>${esc(value || "Not filled in")}</dd>`,
+          `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`,
       )
       .join("")}</dl>
     ${imagePreview(template[0], images)}

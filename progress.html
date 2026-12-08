@@ -109,161 +109,30 @@
     <div class="page">
       <article class="sheet">
         <span class="brand"><img src="assets/kibarer-property.png" alt="Kibarer Property" /></span>
-        <h1>Kibarer Contract Workspace: progress review</h1>
-        <p class="meta">Prepared for Chris, Meta Pacific. 6 December 2026.</p>
+        <h1>Kibarer Document Builder review</h1>
+        <p class="meta">Prepared for Chris, Meta Pacific. 8 December 2026.</p>
+        <p class="lead">Choose a template, fill the English form, check the preview, and download a sample PDF. The review uses synthetic data.</p>
+        <p><a href="./?review=11#builder/001A">Open the online Document Builder</a></p>
 
-        <p class="lead">
-          The contract engine fills every text field on Kibarer's current Leasehold Booking Form,
-          places the map and 3D design pictures, and leaves the legal wording untouched. The app
-          screens are built.
-          Eight decisions from Kibarer and Meta Pacific now set the pace. Nothing on this page
-          contains client data or contract wording.
-        </p>
-
-        <h2>Decisions we need from you</h2>
-        <ol>
-          <li>
-            <strong>Template owner.</strong> Name the person at Kibarer who approves each contract
-            template and decides which of its fields staff may fill. No template reaches staff
-            until this person signs off its field map.
-          </li>
-          <li>
-            <strong>Pilot contract.</strong> Confirm 001A Booking Form Leasehold as the first
-            contract. The engine is already tested on it.
-          </li>
-          <li>
-            <strong>Approval step.</strong> The PRD requires a reviewer to approve each contract
-            before it counts as final. The sample-data mockup lets staff download a PDF straight
-            away. Tell us which rule applies.
-          </li>
-          <li>
-            <strong>CRM prefill.</strong> The PRD leaves CRM prefill out of the first release. The
-            mockup fills contract fields from a CRM deal. Tell us which rule applies.
-          </li>
-          <li>
-            <strong>Language differences in three masters.</strong> 002C leaves the deposit blank
-            in English and states 10% in Indonesian. 004 and 005 fill nationality and address in
-            one language and leave them blank in the other. Kibarer needs to say which version is
-            correct before those fields are mapped.
-          </li>
-          <li>
-            <strong>002A master.</strong> Confirm that the current Google Doc of ITP KD as seller
-            is the approved version.
-          </li>
-          <li>
-            <strong>Six questions on the Leasehold Booking Form.</strong> Do the signature lines
-            stay blank for signing by hand, or does the app fill them? The form has room for one
-            lessee, so how is a second lessee listed? Where does the vendor's name go, since the
-            form has no line for it? Which currency do Total Price and Booking Fee show? What are
-            the six empty rows after the bank details for? With a picture in the Map box, the
-            form's own layout moves the lessee's signature to the next page, away from the
-            vendor's. Should the template start the pictures on a new page?
-          </li>
-          <li>
-            <strong>Hosting.</strong> Approve a Firebase billing account on the Blaze plan.
-            Server-side document generation cannot go online without one. Pilot volume should
-            stay inside the free monthly quota.
-          </li>
-        </ol>
-
-        <h2>Where it stands</h2>
+        <h2>Four source-mapped forms</h2>
         <table>
-          <thead>
-            <tr><th>Item</th><th>Status</th></tr>
-          </thead>
+          <thead><tr><th>Template</th><th>What to review</th></tr></thead>
           <tbody>
-            <tr><td>Contract templates in scope</td><td class="num">10</td></tr>
-            <tr><td>Templates loaded as fixed, checksummed masters</td><td class="num">9 (002A pending)</td></tr>
-            <tr><td>Templates with a field map</td><td class="num">1 (001A, awaiting approval)</td></tr>
-            <tr><td>001A text fields located on the form</td><td class="num">26</td></tr>
-            <tr><td>001A picture boxes working (Map, 3D design)</td><td class="num">2</td></tr>
-            <tr><td>001A questions for Kibarer</td><td class="num">6 (decision 7)</td></tr>
-            <tr><td>Contract engine checks passing</td><td class="num">27 of 27</td></tr>
-            <tr><td>Letter and notice generator checks passing</td><td class="num">3 of 3</td></tr>
-            <tr><td>App screens built</td><td class="num">7</td></tr>
-            <tr><td>App online</td><td class="num">Not yet (decision 8)</td></tr>
+            <tr><td><a href="./?review=11#builder/001A">001A Leasehold Booking</a></td><td>Vendor, lessee, reservation, transfer details, map then 3D design. IDR with optional USD or EUR equivalent.</td></tr>
+            <tr><td><a href="./?review=11#builder/001B">001B Freehold PMA Booking</a></td><td>Vendor, investor, refund expiry, transfer details and map. IDR with optional USD or EUR equivalent.</td></tr>
+            <tr><td><a href="./?review=11#builder/002A">002A KD as seller</a></td><td>Buyer, seller, escrow and payment stages. EUR and IDR use the agreed rate or the transfer-time basis specified in the contract.</td></tr>
+            <tr><td><a href="./?review=11#builder/002B">002B KD as buyer</a></td><td>Company buyer, seller, land title, escrow and IDR-only payments.</td></tr>
           </tbody>
         </table>
-        <p class="note">
-          The 001A master was refreshed from its Google Doc on 6 December. The other eight are
-          3 December copies, and each gets the same refresh before its fields are mapped. Pictures
-          are scaled to fit their box, at most 3 inches tall, without changing their shape.
-        </p>
+        <p class="note">All four real-master forms passed local mobile fill-to-DOCX tests. The online sample PDF previews the entered values. It uses a sample layout.</p>
 
-        <h2>What the engine test proves</h2>
-        <p>
-          Each run opens the current 001A master, fills all 26 text fields with made-up values,
-          places a test map and a test 3D design, and checks the result. The last three checks keep the older form layout covered for the
-          templates not yet refreshed. These are the checks from the latest run.
-        </p>
-        <table>
-          <thead>
-            <tr><th>Check</th><th>Result</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>The master matches its recorded fingerprint, so nobody has changed it</td><td class="pass">Pass</td></tr>
-            <tr><td>The field map lists all 26 text fields</td><td class="pass">Pass</td></tr>
-            <tr><td>The legal conditions inside the form are part of the comparison</td><td class="pass">Pass</td></tr>
-            <tr><td>All 26 fields fill without an error</td><td class="pass">Pass</td></tr>
-            <tr><td>The test map (PNG) and 3D design (JPEG) go in without an error</td><td class="pass">Pass</td></tr>
-            <tr><td>Pictures keep their shape and fit their box, at most 3 inches tall</td><td class="pass">Pass</td></tr>
-            <tr><td>Every line outside those fields matches the master word for word</td><td class="pass">Pass</td></tr>
-            <tr><td>Table rows and cells match the master, with exactly two new pictures</td><td class="pass">Pass</td></tr>
-            <tr><td>The pictures sit in the Map and 3D design boxes and nowhere else</td><td class="pass">Pass</td></tr>
-            <tr><td>Filled values keep the form's own font</td><td class="pass">Pass</td></tr>
-            <tr><td>Each value reads back exactly from the saved file</td><td class="pass">Pass</td></tr>
-            <tr><td>Each picture is stored inside the saved file and linked correctly</td><td class="pass">Pass</td></tr>
-            <tr><td>JPEG pictures are registered so Word can open them</td><td class="pass">Pass</td></tr>
-            <tr><td>Picture ids are unique, so Word opens the file without a repair prompt</td><td class="pass">Pass</td></tr>
-            <tr><td>The saved file keeps the pictures in the right boxes</td><td class="pass">Pass</td></tr>
-            <tr><td>A legal clause edited on purpose is caught and stops the contract</td><td class="pass">Pass</td></tr>
-            <tr><td>The engine refuses to write over a field label</td><td class="pass">Pass</td></tr>
-            <tr><td>The engine refuses to write over a signature line</td><td class="pass">Pass</td></tr>
-            <tr><td>The engine refuses a field location the master does not have</td><td class="pass">Pass</td></tr>
-            <tr><td>The engine refuses a WebP file the browser has not converted</td><td class="pass">Pass</td></tr>
-            <tr><td>The engine refuses a picture over 10 MB</td><td class="pass">Pass</td></tr>
-            <tr><td>The engine refuses a picture placed on the Map label</td><td class="pass">Pass</td></tr>
-            <tr><td>The engine reads a JPEG's size correctly from the file</td><td class="pass">Pass</td></tr>
-            <tr><td>A missing required field stops the contract before it is generated</td><td class="pass">Pass</td></tr>
-            <tr><td>Older layout: filled fields leave the rest unchanged</td><td class="pass">Pass</td></tr>
-            <tr><td>Older layout: structure unchanged</td><td class="pass">Pass</td></tr>
-            <tr><td>Older layout: refuses to write over existing text</td><td class="pass">Pass</td></tr>
-          </tbody>
-        </table>
-        <p class="note">
-          The filled test form was also opened in Microsoft Word and checked page by page:
-          values sit under their labels, the conditions read exactly as in the master, the
-          signature lines stay blank, and both pictures appear in their boxes. Uploads are also
-          prepared in the browser: phone photos are turned upright, WebP becomes PNG, and very
-          large pictures are reduced before they leave the device.
-        </p>
-
-        <h2>Two ways documents get made</h2>
-        <p>
-          <strong>Contracts.</strong> The engine opens Kibarer's own master, writes approved
-          values into approved blanks, and confirms everything else is unchanged. A reviewer then
-          approves the result. The legal wording always comes from the master, never from the app.
-        </p>
-        <p>
-          <strong>Letters and notices.</strong> A second generator builds a new document from a
-          short form, for papers that have no Kibarer master, such as a cover letter or a site
-          visit notice. It is never used for the ten contracts.
-        </p>
-
-        <h2>What happens after your answers</h2>
-        <ol>
-          <li>The template owner approves the 001A field map and answers its five questions.</li>
-          <li>Refresh the other eight masters from the current Google Docs and add 002A.</li>
-          <li>Create the Firebase project, put the app online with test accounts, and run 001A from form to approved contract.</li>
-          <li>Send you and the template owner the first generated 001A, its check report and any open questions.</li>
-          <li>Map the other nine contracts one at a time, with the same checks on each.</li>
-        </ol>
-
-        <footer>
-          Clickable layout preview with sample data: <a href="./">Kibarer Marketing Workspace mockup</a>.
-          This page uses test data only. Contract masters and client details stay in the private
-          repository.
-        </footer>
+        <h2>Scope and status</h2>
+        <ul>
+          <li>All ten templates are selectable. Six have simplified review forms while their source fields are mapped.</li>
+          <li>The booking forms calculate USD or EUR equivalents in both directions using the dated ECB reference rate.</li>
+          <li>In-app preview and PDF export from the actual masters are pending in the private builder.</li>
+        </ul>
+        <footer>Use example names, amounts, and images in this public review.</footer>
       </article>
     </div>
   </body>

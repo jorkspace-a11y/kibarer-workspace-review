@@ -1,5 +1,7 @@
 const ecbRatesEndpoint =
   "https://data-api.ecb.europa.eu/service/data/EXR/D.USD+IDR.EUR.SP00.A?lastNObservations=1&format=csvdata&detail=dataonly";
+const ecbFallbackEndpoint =
+  "https://api.frankfurter.dev/v2/providers/ecb/rates?base=EUR&quotes=IDR,USD";
 const referenceRateHint = "Enter either amount to calculate the other.";
 const rateNumber = new Intl.NumberFormat("en", { maximumFractionDigits: 8 });
 const rateDate = new Intl.DateTimeFormat("en-GB", {
@@ -45,10 +47,10 @@ function referenceRateControls(currency, values) {
   </div>`;
 }
 
-async function fetchReferenceQuote(currency) {
+async function fetchEcbObservations() {
   const response = await fetch(ecbRatesEndpoint, {
     cache: "no-store",
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw new Error("ECB rates unavailable");
   const [header, ...rows] = (await response.text()).trim().split(/\r?\n/);
@@ -56,7 +58,7 @@ async function fetchReferenceQuote(currency) {
   const currencyIndex = columns.indexOf("CURRENCY");
   const dateIndex = columns.indexOf("TIME_PERIOD");
   const valueIndex = columns.indexOf("OBS_VALUE");
-  const observations = new Map(
+  return new Map(
     rows.map((row) => {
       const cells = row.split(",");
       return [
@@ -65,6 +67,9 @@ async function fetchReferenceQuote(currency) {
       ];
     }),
   );
+}
+
+function quoteFromEcbObservations(currency, observations) {
   const idr = observations.get("IDR");
   const foreign =
     currency === "EUR"
@@ -78,9 +83,26 @@ async function fetchReferenceQuote(currency) {
       foreignPerEuro: foreign?.rate,
     }),
   );
-  if (!quote || idr.date !== foreign.date)
+  if (!quote || idr?.date !== foreign?.date)
     throw new Error("ECB rates unavailable");
   return quote;
+}
+
+async function fetchReferenceQuote(currency) {
+  try {
+    return quoteFromEcbObservations(currency, await fetchEcbObservations());
+  } catch {
+    const response = await fetch(ecbFallbackEndpoint, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error("ECB rates unavailable");
+    const rows = await response.json();
+    const observations = new Map(rows
+      .filter((row) => row.base === "EUR")
+      .map((row) => [row.quote, { date: row.date, rate: String(row.rate) }]));
+    return quoteFromEcbObservations(currency, observations);
+  }
 }
 
 function rateFraction(rate) {

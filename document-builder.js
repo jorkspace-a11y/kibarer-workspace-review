@@ -1,8 +1,7 @@
-const builderHelp = {
-  party: "Enter the person or company named in the document.",
-  property: "Enter the property or project name as it should appear.",
-  date: "Choose the date to display on the document.",
-  amount: "Enter the amount in Indonesian rupiah.",
+const reviewChoices = {
+  tier: ["Standard", "Pro"],
+  billing: ["Monthly", "Annual"],
+  foreign: ["USD", "EUR"],
 };
 
 const bookingCurrencies = ["USD", "EUR"];
@@ -15,8 +14,8 @@ function priceDetails(code) {
   if (code === "002A")
     return {
       label: "Total sale and purchase price",
-      primary: "amount",
-      secondary: "foreignAmount",
+      primary: "foreignAmount",
+      secondary: "amount",
       currency: "EUR",
       required: true,
     };
@@ -60,18 +59,18 @@ function priceInputs(price, values) {
     </label>`
     }
     <label class="field" data-price-equivalent ${currency ? "" : "hidden"}>
-      <span><span data-currency-label>${secondaryLabel}</span>${price.secondary === "amount" ? " <small>Optional</small>" : ""}</span>
+      <span><span data-currency-label>${secondaryLabel}</span>${price.currency && !price.required ? " <small>Optional</small>" : ""}</span>
       <input type="number" name="${price.secondary}" value="${esc(values[price.secondary])}" min="0" step="${price.secondary === "amount" ? "1" : "0.01"}" inputmode="${price.secondary === "amount" ? "numeric" : "decimal"}" aria-describedby="guide-${price.primary}" data-builder-currency ${currency ? "" : "disabled"} ${price.required || (!price.currency && currency) ? "required" : ""}>
     </label>
     ${referenceRateControls(currency, values)}
   </div>`;
 }
 
-function documentFieldValue(code, key, values) {
+function documentFieldValue(code, key, type, values) {
   const price = priceDetails(code);
   if (price?.primary !== key)
-    return key === "amount" && values.amount
-      ? money(Number(values.amount))
+    return type === "idr" && values[key]
+      ? money(Number(values[key]))
       : values[key];
 
   const currency = price.currency || values.equivalentCurrency;
@@ -85,10 +84,10 @@ function documentFieldValue(code, key, values) {
 }
 
 function documentRowsFor(code, values) {
-  const rows = fieldsFor(code).map(([key, label]) => [
+  const rows = fieldsFor(code).map(([key, label, type]) => [
     label,
-    documentFieldValue(code, key, values),
-  ]);
+    documentFieldValue(code, key, type, values),
+  ]).filter(([, value]) => value);
   const price = priceDetails(code);
   const quote = readReferenceQuote(values.referenceQuote);
   const currency = price?.currency || values.equivalentCurrency;
@@ -113,20 +112,45 @@ function openSavedDocument(id) {
   );
 }
 
+function reviewField([key, label, type, required], price, values) {
+  if (key === price?.primary) {
+    const hint = price.currency === "USD"
+      ? "Use the payment-date bank selling rate for the payable IDR amount."
+      : price.currency === "EUR"
+        ? "Enter the agreed amounts. The ECB rate is a reference."
+        : "Choose an equivalent currency if needed.";
+    return `<div class="review-input">
+      <h3 class="review-input-title">${esc(label)}</h3>
+      ${priceInputs(price, values)}
+      <small id="guide-${price.primary}">${hint}</small>
+    </div>`;
+  }
+  const choices = reviewChoices[type];
+  const numeric = type === "number" || type === "idr";
+  const control = choices
+    ? `<select name="${key}" data-builder-field ${required ? "required" : ""}>${options([["", "Select"], ...choices.map((option) => [option, option])], values[key])}</select>`
+    : `<input type="${numeric ? "number" : type}" name="${key}" value="${esc(values[key])}" data-builder-field
+        ${type === "idr" ? 'min="0" step="1" inputmode="numeric"' : numeric ? 'min="0" step="any" inputmode="decimal"' : ""}
+        ${required ? "required" : ""}>`;
+  return `<label class="field review-input"><span>${esc(label)} ${required ? '<span class="field-required" aria-hidden="true">*</span>' : ""}</span>${control}</label>`;
+}
+
 function documentBuilder(code, dealId, saved) {
   const template = catalog.find((item) => item[0] === code) ?? catalog[0];
+  code = template[0];
   const deal = findDeal(dealId);
+  const booking = code === "001A" || code === "001B";
   const values = saved?.values ?? {
-    party: findPerson(deal?.contact)?.[1] ?? "",
-    property: deal?.name ?? "",
+    party: booking ? findPerson(deal?.contact)?.[1] ?? "" : "",
+    property: ["001B", "002A", "002B"].includes(code) ? "" : deal?.name ?? "",
     date: "",
-    amount: deal ? String(deal.amount) : "",
+    amount: deal && ["001A", "001B", "002B", "002C", "005"].includes(code) ? String(deal.amount) : "",
   };
-  const fields = fieldsFor(template[0]);
-  const price = priceDetails(template[0]);
-  const attachments = imageSlotsFor(template[0]);
-  const required =
-    fields.length + attachments.filter((slot) => slot.required).length;
+  const sections = sectionsFor(code);
+  const price = priceDetails(code);
+  const attachments = imageSlotsFor(code);
+  const requiredFields = fieldsFor(code).filter(([, , , required]) => required);
+  const required = requiredFields.length + attachments.filter((slot) => slot.required).length;
   const completeField = ([key]) =>
     Boolean(values[key]?.trim()) &&
     (price?.primary !== key ||
@@ -134,12 +158,12 @@ function documentBuilder(code, dealId, saved) {
         price.required || bookingCurrencies.includes(values.equivalentCurrency)
       ) ||
       Boolean(values[price.secondary]?.trim()));
-  const complete = fields.filter(completeField).length;
-  const firstIncomplete = fields.findIndex((field) => !completeField(field));
-  const openField =
-    firstIncomplete < 0 && attachments.some((slot) => slot.required)
-      ? fields.length
-      : Math.max(firstIncomplete, 0);
+  const complete = requiredFields.filter(completeField).length;
+  const firstIncomplete = sections.findIndex(([, fields]) =>
+    fields.some((field) => field[3] && !completeField(field))
+  );
+  const openSection = firstIncomplete < 0 && attachments.some((slot) => slot.required)
+    ? sections.length : Math.max(firstIncomplete, 0);
 
   return `${heading("Build a document", "Choose a template, fill in the details, and download a PDF.")}
     <div class="builder-layout">
@@ -149,47 +173,32 @@ function documentBuilder(code, dealId, saved) {
             ? `<h2 class="builder-template-title">${esc(template[2])}</h2>`
             : `<div class="field builder-template"><label for="builder-template">Template</label>
           <select id="builder-template">${options(
-            catalog.map(([id, , title]) => [id, title]),
+            catalog.map(([id, , title]) => [id, `${id} · ${title}`]),
             template[0],
           )}</select>
         </div>`
         }
-        ${deal ? `<p class="muted builder-context">Prefilled from ${esc(deal.name)}. You can edit any field.</p>` : ""}
+        ${deal ? `<p class="muted builder-context">Linked deal ${esc(deal.name)}.</p>` : ""}
         <div class="builder-progress">
           <div class="row-between"><label for="required-progress">Required details</label><output id="builder-count" aria-live="polite">${complete} of ${required} complete</output></div>
           <progress id="required-progress" value="${complete}" max="${required}"></progress>
         </div>
         <div class="builder-fields">
-          ${fields
-            .map(([key, label], index) => {
-              const isPrice = key === price?.primary;
-              const filled = completeField([key]);
-              const type =
-                key === "date" ? "date" : key === "amount" ? "number" : "text";
-              return `<details class="builder-field" name="guided-fields" ${index === openField ? "open" : ""}>
+          ${sections
+            .map(([section, fields], index) => {
+              const ready = fields.every((field) => !field[3] || completeField(field));
+              return `<details class="builder-field" data-review-section name="guided-fields" ${index === openSection ? "open" : ""}>
               <summary>
-                <span class="field-mark" aria-hidden="true">${filled ? "✓" : index + 1}</span>
-                <span class="field-title">${label} <span class="field-required" aria-hidden="true">*</span></span>
+                <span class="field-title">${esc(section)}</span>
               </summary>
               <div class="builder-field-body">
-                ${
-                  isPrice
-                    ? priceInputs(price, values)
-                    : `<label class="builder-input">
-                  <span class="sr-only">${label}</span>
-                  <input type="${type}" name="${key}" value="${esc(values[key])}" aria-describedby="guide-${key}" data-builder-field
-                    ${type === "number" ? 'min="0" step="1"' : ""} ${type === "text" ? 'maxlength="180"' : ""} required>
-                </label>`
-                }
-                <div class="row-between">
-                  <small id="guide-${key}">${isPrice ? (key === "foreignAmount" ? "For IDR, use the bank’s selling rate on the payment date." : "Enter the agreed amounts.") : builderHelp[key]}</small>
-                  ${index < fields.length + attachments.length - 1 ? `<button type="button" class="btn" data-builder-next ${filled ? "" : "disabled"}>Next</button>` : ""}
-                </div>
+                ${fields.map((field) => reviewField(field, price, values)).join("")}
+                ${index < sections.length + attachments.length - 1 ? `<button type="button" class="btn review-next" data-builder-next ${ready ? "" : "disabled"}>Next</button>` : ""}
               </div>
             </details>`;
             })
             .join("")}
-          ${attachments.map((slot, index) => imageField(slot, fields.length + index, openField === fields.length + index)).join("")}
+          ${attachments.map((slot, index) => imageField(slot, sections.length + index, openSection === sections.length + index)).join("")}
         </div>
         <div class="builder-actions">
           <div class="builder-download-row">
@@ -212,11 +221,9 @@ function builderFields(form) {
 }
 
 function fieldIsComplete(input) {
-  const equivalent = input
-    .closest("details")
-    .querySelector("[data-price-equivalent] input");
+  const equivalent = input.closest(".builder-price")?.querySelector("[data-price-equivalent] input");
   return (
-    input.value.trim().length > 0 &&
+    (!input.required || input.value.trim().length > 0) &&
     input.validity.valid &&
     (!equivalent || equivalent.validity.valid)
   );
@@ -242,13 +249,14 @@ function requirementsMessage(complete, required) {
 
 function refreshBuilder(form) {
   const inputs = builderFields(form);
+  const requiredInputs = inputs.filter((input) => input.required);
   const images = builderImages(form);
   const slots = imageSlotsFor(form.dataset.code);
   const requiredSlots = slots.filter((slot) => slot.required);
   const complete =
-    inputs.filter(fieldIsComplete).length +
+    requiredInputs.filter(fieldIsComplete).length +
     requiredSlots.filter((slot) => images[slot.key]).length;
-  const required = inputs.length + requiredSlots.length;
+  const required = requiredInputs.length + requiredSlots.length;
   const processing = Boolean(form.querySelector('[data-processing="true"]'));
   form.querySelector("progress").value = complete;
   form.querySelector("output").textContent =
@@ -257,12 +265,10 @@ function refreshBuilder(form) {
     ? "Preparing image…"
     : requirementsMessage(complete, required);
   form.querySelector("#builder-download").disabled =
-    complete !== required || processing || form.dataset.generating === "true";
-  for (const [index, input] of inputs.entries()) {
-    const section = input.closest("details");
-    const valid = fieldIsComplete(input);
-    section.querySelector(".field-mark").textContent = valid ? "✓" : index + 1;
-    section.classList.toggle("is-complete", valid);
+    complete !== required || !inputs.every(fieldIsComplete) || processing || form.dataset.generating === "true";
+  const sections = form.querySelectorAll("[data-review-section]");
+  for (const section of sections) {
+    const valid = [...section.querySelectorAll("[data-builder-field]")].every(fieldIsComplete);
     const next = section.querySelector("[data-builder-next]");
     if (next) next.disabled = !valid;
   }
@@ -271,7 +277,7 @@ function refreshBuilder(form) {
     const asset = images[slot.key];
     section.querySelector(".field-mark").textContent = asset
       ? "✓"
-      : inputs.length + index + 1;
+      : sections.length + index + 1;
     section.classList.toggle("is-complete", Boolean(asset));
     const filename = section.querySelector(".image-filename");
     const pickedFile = section.querySelector("[data-builder-image]").files[0];
@@ -507,7 +513,7 @@ document.addEventListener("click", (event) => {
   if (!next) return;
   const section = next.closest("details").nextElementSibling;
   section.open = true;
-  section.querySelector("input").focus();
+  section.querySelector("input, select").focus();
 });
 document.addEventListener("submit", (event) => {
   if (event.target.id !== "guided-builder") return;
