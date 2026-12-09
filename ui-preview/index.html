@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Kibarer Workspace Preview</title>
+    <link rel="icon" href="../assets/kibarer-property.png" type="image/png" />
+    <link rel="stylesheet" href="../styles.css?v=12" />
+    <link rel="stylesheet" href="dashboard.css" />
+    <link rel="stylesheet" href="account.css" />
+    <script src="fixtures.js?v=12" defer></script>
+    <script src="../review-fields.js?v=11" defer></script>
+    <script src="../builder-images.js?v=4" defer></script>
+    <script src="../builder-rates.js?v=11" defer></script>
+    <script src="document-builder.js?v=13" defer></script>
+    <script src="../crm.js?v=12" defer></script>
+    <script src="app.js?v=13" defer></script>
+    <script src="account.js" defer></script>
+  </head>
+  <body>
+    <main class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
+      <div class="auth-panel" id="auth-panel"></div>
+    </main>
+    <div id="workspace-app" hidden>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="navigation-backdrop" aria-hidden="true"></div>
+    <aside class="side" id="sidebar" aria-label="Workspace navigation">
+      <div class="side-header">
+        <a class="brand" href="#dashboard" aria-label="Kibarer dashboard">
+          <img src="../assets/kibarer-property.png" alt="Kibarer Property" />
+        </a>
+        <button
+          type="button"
+          class="icon-btn"
+          id="menu-close"
+          aria-label="Close navigation"
+        >
+          ×
+        </button>
+      </div>
+      <nav aria-label="Main navigation" id="nav"></nav>
+    </aside>
+    <div class="shell">
+      <header class="top">
+        <button
+          type="button"
+          id="menu"
+          class="icon-btn mobile"
+          aria-label="Open navigation"
+          aria-expanded="false"
+          aria-controls="sidebar"
+        >
+          ☰
+        </button>
+        <div id="crumb">Marketing Workspace</div>
+        <div class="account">
+          <button type="button" class="btn account-button" id="account-button"
+            aria-label="Account menu" aria-expanded="false" aria-controls="account-panel">
+            <span class="account-avatar" id="account-initial" aria-hidden="true"></span>
+            <span class="account-button-name" id="account-button-name"></span>
+            <span class="account-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="account-panel" id="account-panel" hidden>
+            <div class="account-identity">
+              <strong id="account-name"></strong>
+              <span id="account-email"></span>
+            </div>
+            <button type="button" class="account-sign-out" id="sign-out">Sign out</button>
+          </div>
+        </div>
+      </header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+    <dialog id="detail" aria-labelledby="dialog-title"></dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>
