@@ -104,7 +104,7 @@ function documentRowsFor(code, values) {
 
 function openSavedDocument(id) {
   const saved = state.documents.find((doc) => doc.id === id);
-  if (saved) return documentBuilder(saved.code, saved.deal, saved);
+  if (saved) return documentBuilder(saved.code, saved);
   return heading(
     "Documents",
     "This document is unavailable in this browser.",
@@ -135,17 +135,10 @@ function reviewField([key, label, type, required], price, values) {
   return `<label class="field review-input"><span>${esc(label)} ${required ? '<span class="field-required" aria-hidden="true">*</span>' : ""}</span>${control}</label>`;
 }
 
-function documentBuilder(code, dealId, saved) {
+function documentBuilder(code, saved) {
   const template = catalog.find((item) => item[0] === code) ?? catalog[0];
   code = template[0];
-  const deal = findDeal(dealId);
-  const booking = code === "001A" || code === "001B";
-  const values = saved?.values ?? {
-    party: booking ? findPerson(deal?.contact)?.[1] ?? "" : "",
-    property: ["001B", "002A", "002B"].includes(code) ? "" : deal?.name ?? "",
-    date: "",
-    amount: deal && ["001A", "001B", "002B", "002C", "005"].includes(code) ? String(deal.amount) : "",
-  };
+  const values = saved?.values ?? {};
   const sections = sectionsFor(code);
   const price = priceDetails(code);
   const attachments = imageSlotsFor(code);
@@ -167,7 +160,7 @@ function documentBuilder(code, dealId, saved) {
 
   return `${heading("Build a document", "Choose a template, fill in the details, and download a PDF.")}
     <div class="builder-layout">
-      <form id="guided-builder" data-code="${template[0]}" data-deal="${esc(deal?.id)}" data-doc="${esc(saved?.id)}">
+      <form id="guided-builder" data-code="${template[0]}" data-doc="${esc(saved?.id)}">
         ${
           saved
             ? `<h2 class="builder-template-title">${esc(template[2])}</h2>`
@@ -178,7 +171,6 @@ function documentBuilder(code, dealId, saved) {
           )}</select>
         </div>`
         }
-        ${deal ? `<p class="muted builder-context">Linked deal ${esc(deal.name)}.</p>` : ""}
         <div class="builder-progress">
           <div class="row-between"><label for="required-progress">Required details</label><output id="builder-count" aria-live="polite">${complete} of ${required} complete</output></div>
           <progress id="required-progress" value="${complete}" max="${required}"></progress>
@@ -378,7 +370,7 @@ function recordDocumentDownload(form, template, values) {
     doc = {
       id: crypto.randomUUID(),
       code: template[0],
-      deal: form.dataset.deal,
+      deal: "",
       status: "PDF ready",
       history: [],
     };
@@ -505,8 +497,7 @@ document.addEventListener("change", (event) => {
     return;
   }
   if (event.target.id !== "builder-template") return;
-  const { deal } = event.target.form.dataset;
-  go(`builder/${event.target.value}${deal ? `/${deal}` : ""}`);
+  go(`builder/${event.target.value}`);
 });
 document.addEventListener("click", (event) => {
   const next = event.target.closest("[data-builder-next]");

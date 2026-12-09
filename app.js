@@ -3,15 +3,6 @@ const modal = document.getElementById("detail");
 const nav = document.getElementById("nav");
 const navigation = [
   [
-    "CRM",
-    [
-      ["overview", "Overview"],
-      ["pipeline", "Pipeline"],
-      ["contacts", "Contacts"],
-      ["activities", "Activities"],
-    ],
-  ],
-  [
     "Document Builder",
     [
       ["builder", "Build document"],
@@ -277,16 +268,15 @@ function contactList() {
   );
 }
 
-function templates(dealId = "") {
-  const deal = findDeal(dealId);
+function templates() {
   const types = [...new Set(catalog.map(([, type]) => type))];
-  return `${heading("Document templates", deal ? `For deal ${deal.name}` : "Browse 10 templates across 7 document types.", deal ? button("Back to deal", "deal", deal.id) : "")}
+  return `${heading("Document templates", "Browse 10 templates across 7 document types.")}
     <div class="toolbar controls">${controls([["", "All types"], ...types.map((type) => [type, type])], "type", "Filter by document type")}</div>
     <div class="catalog">${catalog
       .filter(([, type]) => !filters.type || filters.type === type)
       .map(
         ([code, type, title]) =>
-          `<section class="panel template"><span class="code">${code}</span><h2>${esc(title)}</h2><small>${esc(type)}</small>${button("Preview template", "template", `${code}|${deal?.id || ""}`)}</section>`,
+          `<section class="panel template"><span class="code">${code}</span><h2>${esc(title)}</h2><small>${esc(type)}</small>${button("Preview template", "template", code)}</section>`,
       )
       .join("")}</div>`;
 }
@@ -296,15 +286,15 @@ function documentList() {
   if (!state.documents.length)
     return (
       heading("Documents", "Find documents generated in this browser.", add) +
-      `<section class="panel"><h2>No documents yet</h2><p class="muted">Start a draft from a template or a deal.</p></section>`
+      `<section class="panel"><h2>No documents yet</h2><p class="muted">Start a draft from a template.</p></section>`
     );
   return (
     heading("Documents", "View drafts and document history.", add) +
     table(
-      ["Documents", "Deal", "Status", "Version", "Actions"],
+      ["Documents", "Status", "Version", "Actions"],
       state.documents.map((doc) => {
         const template = catalog.find((t) => t[0] === doc.code);
-        return `<tr><td><strong>${esc(template[2])}</strong><small>${doc.code}</small></td><td>${esc(findDeal(doc.deal)?.name || "No linked deal")}</td><td><span class="badge">${doc.status}</span></td><td>v1</td><td><a class="btn" href="#documents/${doc.id}">Open</a></td></tr>`;
+        return `<tr><td><strong>${esc(template[2])}</strong><small>${doc.code}</small></td><td><span class="badge">${doc.status}</span></td><td>v1</td><td><a class="btn" href="#documents/${doc.id}">Open</a></td></tr>`;
       }),
     )
   );
@@ -488,14 +478,12 @@ function refreshRecord() {
   if (record === "contact") showContact(recordId);
 }
 
-function selectTemplate(key) {
-  const [code, dealId] = key.split("|");
+function selectTemplate(code) {
   const template = catalog.find((item) => item[0] === code);
   modal.dataset.deal = "";
-  const association = `<label class="field section">Link to a deal<select id="template-deal">${options([["", "No linked deal"], ...state.deals.map((deal) => [deal.id, deal.name])], dealId)}</select></label>`;
   openModal(
     "Preview template",
-    `${paper(template, {})}${association}<div class="actions section">${button("Use template", "start", code, "primary")}${button("Close", "close")}</div>`,
+    `${paper(template, {})}<div class="actions section">${button("Use template", "start", code, "primary")}${button("Close", "close")}</div>`,
   );
 }
 
@@ -523,18 +511,20 @@ function newDeal() {
 }
 
 function openBuilder(code) {
-  const dealId = document.getElementById("template-deal").value;
   modal.close();
-  go(`builder/${code}${dealId ? `/${dealId}` : ""}`);
+  go(`builder/${code}`);
 }
 
 function render() {
-  const [requested, id, dealId] = route();
+  const [requested, id] = route();
   const page = navigation.some(([, links]) =>
     links.some(([key]) => key === requested),
   )
     ? requested
     : "builder";
+  if (requested && requested !== page && requested !== "main") {
+    history.replaceState(null, "", "#builder");
+  }
   const group = navigation.find(([, links]) =>
     links.some(([key]) => key === page),
   );
@@ -549,13 +539,9 @@ function render() {
     pageLink.closest("details").open = true;
   }
   const pages = {
-    pipeline,
-    contacts: contactList,
-    builder: () => documentBuilder(id, dealId),
-    templates: () => templates(id),
+    builder: () => documentBuilder(page === requested ? id : undefined),
+    templates,
     documents: () => (id ? openSavedDocument(id) : documentList()),
-    overview: overviewPage,
-    activities: activityPage,
   };
   main.innerHTML = pages[page]();
   restoreBuilderImages(main.querySelector("#guided-builder"));
