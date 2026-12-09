@@ -4,8 +4,14 @@
   const panel = document.getElementById("auth-panel");
   const accountButton = document.getElementById("account-button");
   const accountPanel = document.getElementById("account-panel");
-  const accounts = new Map();
+  const passwordDialog = document.getElementById("password-dialog");
+  const passwordForm = document.getElementById("change-password-form");
+  const passwordFeedback = document.getElementById("password-error");
   const demoAccount = { name: "Demo User", email: "demo@kibarer.example" };
+  const demoPassword = "DemoPass123!";
+  const accounts = new Map([[demoAccount.email, demoAccount]]);
+  let activeAccount;
+  let passwordTrigger;
 
   function showAuth(mode = "signin", focus = false) {
     const signup = mode === "signup";
@@ -49,6 +55,7 @@
   }
 
   function enterWorkspace(account) {
+    activeAccount = account;
     document.getElementById("account-initial").textContent = Array.from(account.name)[0].toUpperCase();
     document.getElementById("account-button-name").textContent = account.name;
     document.getElementById("account-name").textContent = account.name;
@@ -65,6 +72,12 @@
     const bytes = new TextEncoder().encode(salt + password);
     const digest = await crypto.subtle.digest("SHA-256", bytes);
     return Array.from(new Uint8Array(digest)).join(",");
+  }
+
+  async function passwordMatches(account, password) {
+    if (!account) return false;
+    if (account.digest) return (await passwordDigest(password, account.salt)) === account.digest;
+    return account === demoAccount && password === demoPassword;
   }
 
   panel.addEventListener("click", (event) => {
@@ -104,7 +117,7 @@
           form.elements.namedItem("name").focus();
           return;
         }
-        if (account || email === demoAccount.email) {
+        if (account) {
           feedback.textContent = "This email is already registered.";
           form.elements.namedItem("email").focus();
           return;
@@ -112,7 +125,7 @@
         const salt = crypto.randomUUID();
         account = { name, email, salt, digest: await passwordDigest(password, salt) };
         accounts.set(email, account);
-      } else if (!account || (await passwordDigest(password, account.salt)) !== account.digest) {
+      } else if (!(await passwordMatches(account, password))) {
         feedback.textContent = "Email or password is incorrect.";
         return;
       }
@@ -126,6 +139,15 @@
 
   accountButton.addEventListener("click", () => setAccountMenu(accountPanel.hidden));
   document.addEventListener("click", (event) => {
+    const passwordButton = event.target.closest("[data-change-password]");
+    if (passwordButton && activeAccount) {
+      passwordTrigger = accountPanel.contains(passwordButton) ? accountButton : passwordButton;
+      const hint = document.getElementById("demo-password-hint");
+      hint.hidden = activeAccount !== demoAccount || Boolean(demoAccount.digest);
+      hint.textContent = hint.hidden ? "" : `Demo password: ${demoPassword}`;
+      setAccountMenu(false);
+      passwordDialog.showModal();
+    }
     if (!accountPanel.hidden && !event.target.closest(".account")) setAccountMenu(false);
   });
   document.addEventListener("keydown", (event) => {
@@ -134,8 +156,58 @@
       accountButton.focus();
     }
   });
-  window.addEventListener("hashchange", () => setAccountMenu(false));
+  window.addEventListener("hashchange", () => {
+    setAccountMenu(false);
+    if (passwordDialog.open) passwordDialog.close();
+  });
+  document.getElementById("password-cancel").addEventListener("click", () => passwordDialog.close());
+  passwordDialog.addEventListener("close", () => {
+    passwordForm.reset();
+    passwordFeedback.textContent = "";
+    if (passwordTrigger?.isConnected) passwordTrigger.focus();
+  });
+
+  passwordForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const account = activeAccount;
+    if (!account) return;
+    const fields = new FormData(passwordForm);
+    const current = fields.get("current");
+    const replacement = fields.get("replacement");
+    const submit = passwordForm.querySelector('button[type="submit"]');
+    passwordFeedback.textContent = "";
+    if (replacement !== fields.get("confirmation")) {
+      passwordFeedback.textContent = "The new passwords don’t match.";
+      passwordForm.elements.namedItem("confirmation").focus();
+      return;
+    }
+    if (replacement === current) {
+      passwordFeedback.textContent = "Choose a different new password.";
+      passwordForm.elements.namedItem("replacement").focus();
+      return;
+    }
+    submit.disabled = true;
+    try {
+      if (!(await passwordMatches(account, current))) {
+        passwordFeedback.textContent = "Current password is incorrect.";
+        passwordForm.elements.namedItem("current").focus();
+        return;
+      }
+      const salt = crypto.randomUUID();
+      const digest = await passwordDigest(replacement, salt);
+      if (!passwordDialog.open || account !== activeAccount) return;
+      Object.assign(account, { salt, digest });
+      passwordDialog.close();
+      announce("Password changed.");
+    } catch {
+      passwordFeedback.textContent = "Couldn’t change the password. Try again.";
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
   document.getElementById("sign-out").addEventListener("click", () => {
+    activeAccount = undefined;
     setAccountMenu(false);
     history.replaceState(null, "", "#dashboard");
     showAuth("signin", true);

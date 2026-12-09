@@ -9,15 +9,15 @@
     <link rel="icon" href="../assets/kibarer-property.png" type="image/png" />
     <link rel="stylesheet" href="../styles.css?v=12" />
     <link rel="stylesheet" href="dashboard.css" />
-    <link rel="stylesheet" href="account.css" />
+    <link rel="stylesheet" href="account.css?v=2" />
     <script src="fixtures.js?v=12" defer></script>
     <script src="../review-fields.js?v=11" defer></script>
     <script src="../builder-images.js?v=4" defer></script>
     <script src="../builder-rates.js?v=11" defer></script>
     <script src="document-builder.js?v=13" defer></script>
     <script src="../crm.js?v=12" defer></script>
-    <script src="app.js?v=13" defer></script>
-    <script src="account.js" defer></script>
+    <script src="app.js?v=14" defer></script>
+    <script src="account.js?v=2" defer></script>
   </head>
   <body>
     <main class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
@@ -67,13 +67,40 @@
               <strong id="account-name"></strong>
               <span id="account-email"></span>
             </div>
-            <button type="button" class="account-sign-out" id="sign-out">Sign out</button>
+            <button type="button" class="account-action" data-change-password>Change password</button>
+            <button type="button" class="account-action account-sign-out" id="sign-out">Sign out</button>
           </div>
         </div>
       </header>
       <main id="main" tabindex="-1"></main>
     </div>
     <dialog id="detail" aria-labelledby="dialog-title"></dialog>
+    <dialog class="password-dialog" id="password-dialog" aria-labelledby="password-title">
+      <div class="dialog-head"><h2 id="password-title">Change password</h2></div>
+      <form class="auth-form" id="change-password-form" method="post">
+        <div class="field">
+          <label for="password-current">Current password</label>
+          <input id="password-current" name="current" type="password" autocomplete="off"
+            maxlength="128" aria-describedby="demo-password-hint" autofocus required>
+          <small id="demo-password-hint" hidden></small>
+        </div>
+        <div class="field">
+          <label for="password-new">New password</label>
+          <input id="password-new" name="replacement" type="password" autocomplete="new-password"
+            minlength="8" maxlength="128" aria-describedby="new-password-hint" required>
+          <small id="new-password-hint">At least 8 characters.</small>
+        </div>
+        <label class="field" for="password-confirm">Confirm new password
+          <input id="password-confirm" name="confirmation" type="password"
+            autocomplete="new-password" maxlength="128" required>
+        </label>
+        <p class="auth-error" id="password-error" role="alert"></p>
+        <div class="actions password-actions">
+          <button type="button" class="btn" id="password-cancel">Cancel</button>
+          <button type="submit" class="btn primary">Save password</button>
+        </div>
+      </form>
+    </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </div>
   </body>

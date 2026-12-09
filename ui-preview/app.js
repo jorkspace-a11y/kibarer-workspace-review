@@ -353,7 +353,11 @@ function settings() {
         <select name="defaultTemplate">${options(catalog.map(([code, , title]) => [code, title]), state.defaultTemplate ?? catalog[0][0])}</select>
       </label>
       <button type="submit" class="btn primary">Save settings</button>
-    </form>`;
+    </form>
+    <section class="panel preferences account-settings" aria-labelledby="account-settings-title">
+      <h2 id="account-settings-title">Account</h2>
+      <button type="button" class="btn" data-change-password>Change password</button>
+    </section>`;
 }
 
 const otherReviewSections = {
