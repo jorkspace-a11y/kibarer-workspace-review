@@ -706,6 +706,11 @@ function dismissNavigation() {
 }
 
 menu.addEventListener("click", () => setNavigationOpen(true));
+skipLink.addEventListener("click", (event) => {
+  event.preventDefault();
+  main.scrollIntoView({ block: "start" });
+  main.focus({ preventScroll: true });
+});
 document
   .getElementById("menu-close")
   .addEventListener("click", dismissNavigation);
@@ -740,7 +745,7 @@ window.addEventListener("hashchange", () => {
   readCrmFilters();
   render();
   window.scrollTo(0, 0);
-  main.focus();
+  main.focus({ preventScroll: true });
 });
 nav.innerHTML = navigation
   .map(

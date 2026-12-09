@@ -17,10 +17,10 @@ function builderImages(form) {
   return imageAssets.get(form);
 }
 
-function imageField(slot, index, open) {
+function imageField(slot, open) {
   return `<details class="builder-field builder-image" name="guided-fields" data-image-slot="${slot.key}" ${open ? "open" : ""}>
     <summary>
-      <span class="field-mark" aria-hidden="true">${index + 1}</span>
+      <span class="field-mark" aria-hidden="true" hidden>✓</span>
       <span class="field-title">${slot.label} ${slot.required ? '<span class="field-required" aria-hidden="true">*</span>' : "<small>Optional</small>"}</span>
     </summary>
     <div class="builder-field-body">

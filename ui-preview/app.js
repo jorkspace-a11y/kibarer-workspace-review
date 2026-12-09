@@ -125,8 +125,8 @@ function heading(title, subtitle, action = "") {
 function empty(message) {
   return `<p class="empty" role="status">${esc(message)}</p>`;
 }
-function table(headers, rows) {
-  return `<div class="table-wrap"><table><thead><tr>${headers.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+function table(headers, rows, className = "") {
+  return `<div class="table-wrap ${className}"><table role="table"><thead role="rowgroup"><tr role="row">${headers.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead><tbody role="rowgroup">${rows.join("")}</tbody></table></div>`;
 }
 
 function options(items, selected) {
@@ -296,8 +296,9 @@ function documentList() {
       ["Document", "Status", "Date", "Actions"],
       state.documents.map((doc) => {
         const template = catalog.find((t) => t[0] === doc.code);
-        return `<tr><td><strong>${esc(doc.values?.property || template[2])}</strong><small>${esc(template[2])}</small></td><td><span class="badge">${esc(doc.status)}</span></td><td>${esc(documentDate(doc))}</td><td><a class="btn" href="#documents/${esc(doc.id)}">Open</a></td></tr>`;
+        return `<tr role="row"><td role="cell" class="document-title"><strong>${esc(doc.values?.property || template[2])}</strong><small>${esc(template[2])}</small></td><td role="cell" class="document-status"><span class="badge">${esc(doc.status)}</span></td><td role="cell" class="document-date">${esc(documentDate(doc))}</td><td role="cell" class="document-action"><a class="btn" href="#documents/${esc(doc.id)}">Open</a></td></tr>`;
       }),
+      "documents-list",
     )
   );
 }
@@ -770,6 +771,11 @@ function dismissNavigation() {
 }
 
 menu.addEventListener("click", () => setNavigationOpen(true));
+skipLink.addEventListener("click", (event) => {
+  event.preventDefault();
+  main.scrollIntoView({ block: "start" });
+  main.focus({ preventScroll: true });
+});
 document
   .getElementById("menu-close")
   .addEventListener("click", dismissNavigation);
@@ -804,7 +810,7 @@ window.addEventListener("hashchange", () => {
   readCrmFilters();
   render();
   window.scrollTo(0, 0);
-  main.focus();
+  main.focus({ preventScroll: true });
 });
 nav.innerHTML = navigation
   .map(

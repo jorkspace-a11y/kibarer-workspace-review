@@ -21,6 +21,9 @@
 * {
   box-sizing: border-box;
 }
+html {
+  scroll-padding-top: 64px;
+}
 body {
   margin: 0;
 }
@@ -937,6 +940,9 @@ dialog::backdrop {
   display: block;
   margin: 0 0 12px;
 }
+.review-input.field {
+  display: grid;
+}
 .review-input-title {
   margin: 0 0 8px;
   font-size: 14px;
@@ -987,6 +993,9 @@ dialog::backdrop {
   font-size: 11px;
   color: var(--muted);
 }
+.field-mark[hidden] {
+  display: none;
+}
 .is-complete .field-mark {
   background: var(--soft);
   color: var(--primary);
@@ -1007,6 +1016,9 @@ dialog::backdrop {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
+}
+.builder-download-row .builder-preview-jump {
+  display: none;
 }
 .builder-image input[type="file"] {
   font-size: 14px;
@@ -1093,11 +1105,24 @@ dialog::backdrop {
     border-top: 1px solid var(--line);
   }
   .builder-download-row {
-    flex-direction: column-reverse;
-    align-items: stretch;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 5px 8px;
   }
-  #builder-download {
+  #download-requirements {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .builder-download-row .builder-preview-jump {
+    display: inline-flex;
+  }
+  #builder-download,
+  .builder-preview-jump,
+  [data-remove-image],
+  .template .btn {
     min-height: 44px;
+  }
+  select[data-filter="type"] {
+    width: 100%;
   }
 }

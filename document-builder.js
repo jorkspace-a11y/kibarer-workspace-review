@@ -190,10 +190,11 @@ function documentBuilder(code, saved) {
             </details>`;
             })
             .join("")}
-          ${attachments.map((slot, index) => imageField(slot, sections.length + index, openSection === sections.length + index)).join("")}
+          ${attachments.map((slot, index) => imageField(slot, openSection === sections.length + index)).join("")}
         </div>
         <div class="builder-actions">
           <div class="builder-download-row">
+            <button type="button" class="btn builder-preview-jump" data-builder-preview>Preview</button>
             <button id="builder-download" class="btn primary" type="submit" ${complete !== required ? "disabled" : ""}>Download PDF</button>
             <small id="download-requirements">${requirementsMessage(complete, required)}</small>
           </div>
@@ -201,7 +202,7 @@ function documentBuilder(code, saved) {
           <a id="builder-file" class="inline-link" hidden>Save generated PDF</a>
         </div>
       </form>
-      <aside class="builder-preview" aria-label="Document preview">
+      <aside class="builder-preview" aria-label="Document preview" tabindex="-1">
         <h2>Preview</h2>
         <div id="paper-preview">${paper(template, values)}</div>
       </aside>
@@ -264,12 +265,10 @@ function refreshBuilder(form) {
     const next = section.querySelector("[data-builder-next]");
     if (next) next.disabled = !valid;
   }
-  for (const [index, slot] of slots.entries()) {
+  for (const slot of slots) {
     const section = form.querySelector(`[data-image-slot="${slot.key}"]`);
     const asset = images[slot.key];
-    section.querySelector(".field-mark").textContent = asset
-      ? "✓"
-      : sections.length + index + 1;
+    section.querySelector(".field-mark").hidden = !asset;
     section.classList.toggle("is-complete", Boolean(asset));
     const filename = section.querySelector(".image-filename");
     const pickedFile = section.querySelector("[data-builder-image]").files[0];
@@ -500,6 +499,12 @@ document.addEventListener("change", (event) => {
   go(`builder/${event.target.value}`);
 });
 document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-builder-preview]")) {
+    const preview = main.querySelector(".builder-preview");
+    preview.scrollIntoView({ block: "start" });
+    preview.focus({ preventScroll: true });
+    return;
+  }
   const next = event.target.closest("[data-builder-next]");
   if (!next) return;
   const section = next.closest("details").nextElementSibling;
