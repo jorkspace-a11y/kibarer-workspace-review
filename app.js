@@ -42,13 +42,13 @@ const legacyLabels = new Map([
   ["Review syarat booking", "Review booking terms"],
 ]);
 const state = readState();
-const filters = { q: "", owner: "", stage: "", view: "board", type: "" };
+const filters = { q: "", owner: "", stage: "", outcome: "", closed: "", sort: "", view: "board", type: "", queue: "open", assignee: "" };
 let toastTimer;
 
 function readState() {
   try {
     const saved = JSON.parse(localStorage.getItem("kibarer-mockup-v1"));
-    if (!saved) return structuredClone(seed);
+    if (!saved) return normalizeCrm(structuredClone(seed), true);
     for (const doc of saved.documents) {
       doc.status = legacyLabels.get(doc.status) ?? doc.status;
       doc.history = doc.history.map(
@@ -67,9 +67,9 @@ function readState() {
         event.label = `Follow-up complete · ${legacyLabels.get(title) ?? title}`;
       }
     }
-    return saved;
+    return normalizeCrm(saved, false);
   } catch {
-    return structuredClone(seed);
+    return normalizeCrm(structuredClone(seed), true);
   }
 }
 
@@ -110,7 +110,7 @@ function go(path) {
   location.hash = path;
 }
 function route() {
-  const [page, ...segments] = location.hash.slice(1).split("/");
+  const [page, ...segments] = location.hash.slice(1).split("?")[0].split("/");
   return [legacyRoutes.get(page) ?? page, ...segments];
 }
 function button(label, action, key = "", classes = "") {
@@ -150,7 +150,7 @@ function controls(items, name, label) {
 }
 
 function stats() {
-  const open = state.deals.filter((deal) => deal.stage < 4);
+  const open = state.deals.filter((deal) => deal.outcome === "open");
   const active = open.reduce((sum, deal) => sum + deal.amount, 0);
   const followups = state.activities.filter(
     (activity) => !activity.done,
@@ -164,9 +164,11 @@ function stats() {
 
 function pipeline() {
   const queue = state.activities.filter((activity) => !activity.done);
+  const stageOptions = stages.map((name, index) => [index, name]);
+  if (state.deals.some((deal) => deal.stage === null)) stageOptions.push(["unrecorded", "Stage unrecorded"]);
   const actions = `<div class="actions">${button("Build document", "navigate", "builder")}${button("+ New deal", "newDeal", "", "primary")}</div>`;
   return `${heading("Pipeline", "", actions)}${stats()}
-    <div class="toolbar controls"><input type="search" aria-label="Search deals" placeholder="Search deals or locations" data-filter="q" value="${esc(filters.q)}">
+    <div class="toolbar controls"><input type="search" aria-label="Search deals" placeholder="Search deals, locations or contacts" data-filter="q" value="${esc(filters.q)}">
       ${controls(
         [
           ["", "All owners"],
@@ -176,7 +178,10 @@ function pipeline() {
         "owner",
         "Filter by owner",
       )}
-      ${controls([["", "All stages"], ...stages.map((s, i) => [i, s])], "stage", "Filter by stage")}
+      ${controls([["", "All stages"], ...stageOptions], "stage", "Filter by stage")}
+      ${controls([["", "All outcomes"], ...outcomes], "outcome", "Filter by outcome")}
+      ${controls([["", "Any close date"], ["30", "Last 30 days"]], "closed", "Filter by close date")}
+      ${controls([["", "Stage order"], ["due", "Next follow-up"]], "sort", "Sort deals")}
       <div class="seg" aria-label="Pipeline view">${[
         ["board", "Board"],
         ["table", "Table"],
@@ -193,56 +198,70 @@ function pipeline() {
     </section>`;
 }
 
+
 function dealResults() {
+  const now = Date.now();
   const deals = state.deals.filter(
     (deal) =>
-      `${deal.name} ${deal.area}`
-        .toLowerCase()
-        .includes(filters.q.toLowerCase()) &&
+      [deal.name, deal.area, findPerson(deal.contact)?.[1]].join(" ").toLowerCase().includes(filters.q.trim().toLowerCase()) &&
       (!filters.owner || deal.owner === filters.owner) &&
-      (!filters.stage || String(deal.stage) === filters.stage),
+      (!filters.stage || stageKey(deal) === filters.stage) &&
+      (!filters.outcome || deal.outcome === filters.outcome) &&
+      (filters.closed !== "30" || closedInLast30Days(deal, now)),
   );
   if (!deals.length) return empty("No deals match these filters.");
-  if (filters.view === "table")
+  const nextByDeal = new Map(deals.map((deal) => [deal.id, nextFollowup(deal)]));
+  if (filters.sort === "due") {
+    const due = (deal) => {
+      const item = nextByDeal.get(deal.id);
+      return item ? activityDue(item) : Infinity;
+    };
+    deals.sort((a, b) => due(a) - due(b));
+  }
+  const nextLabel = (deal) => {
+    const next = nextByDeal.get(deal.id);
+    if (next) return (activityDue(next) < now ? "Overdue · " : "") + activityDateLabel(next);
+    return deal.outcome === "open" ? "Unscheduled" : "—";
+  };
+  if (filters.view === "table") {
     return table(
-      ["Deal", "Owner", "Stage", "Value", "Actions"],
-      deals.map(
-        (deal) =>
-          `<tr><td>${esc(deal.name)}<small>${esc(deal.area)}</small></td><td>${esc(deal.owner)}</td><td>${stages[deal.stage]}</td><td class="amount">${money(deal.amount)}</td><td>${button("Open", "deal", deal.id)}</td></tr>`,
-      ),
+      ["Deal", "Owner", "Stage", "Outcome", "Value", "Next follow-up", "Actions"],
+      deals.map((deal) =>
+        `<tr><td><strong>${esc(deal.name)}</strong><small>${esc(deal.area)}</small></td><td>${esc(deal.owner)}</td>
+        <td>${esc(stageLabel(deal))}</td><td>${outcomeBadge(deal.outcome)}</td><td class="amount">${money(deal.amount)}</td>
+        <td>${esc(nextLabel(deal))}</td><td>${button("Open", "deal", deal.id)}</td></tr>`),
     );
-  return `<div class="board" aria-label="Pipeline stages" aria-describedby="board-help" tabindex="0">${stages
-    .map((stage, index) => {
-      const lane = deals.filter((deal) => deal.stage === index);
-      return `<section class="lane" data-stage="${index}" aria-label="${stage}"><div class="lane-head"><h2>${stage}</h2><span class="count">${lane.length}</span></div>
-      ${
-        lane
-          .map((deal) => {
-            const next = state.activities.find(
-              (item) => item.deal === deal.id && !item.done,
-            );
-            return `<button type="button" class="deal" data-action="deal" data-key="${deal.id}"><span class="drag-handle" aria-hidden="true">⠿</span><strong>${esc(deal.name)}</strong><small>${esc(deal.area)} · ${esc(deal.owner)}</small>
-          <span class="deal-meta amount">${money(deal.amount, true)}</span>
-          <small class="note">${next ? esc(next.label) : deal.stage === 4 ? "Deal closed" : "No follow-up scheduled"}</small></button>`;
-          })
-          .join("") || "<small>No deals</small>"
-      }</section>`;
-    })
-    .join(
-      "",
-    )}</div><p id="board-help" class="board-help">Drag a deal to another stage, or open it and use the Deal stage selector.</p>`;
+  }
+  const lanes = stages.map((name, index) => [String(index), name]);
+  if (deals.some((deal) => deal.stage === null)) lanes.push(["unrecorded", "Stage unrecorded"]);
+  return `<div class="board" aria-label="Pipeline stages" aria-describedby="board-help" tabindex="0">${lanes
+    .filter(([key]) => !filters.stage || key === filters.stage)
+    .map(([key, stage]) => {
+      const lane = deals.filter((deal) => stageKey(deal) === key);
+      return `<section class="lane" ${key === "unrecorded" ? "" : 'data-stage="' + key + '"'} aria-label="${esc(stage)}">
+        <div class="lane-head"><h2>${esc(stage)}</h2><span class="count">${lane.length}</span></div>
+        ${lane.map((deal) => `<button type="button" class="deal" data-action="deal" data-key="${esc(deal.id)}">
+          <span class="drag-handle" aria-hidden="true">⠿</span><strong>${esc(deal.name)}</strong><small>${esc(deal.area)} · ${esc(deal.owner)}</small>
+          <span class="deal-meta amount">${money(deal.amount, true)}</span>${outcomeBadge(deal.outcome)}
+          <small class="note">${esc(nextLabel(deal))}</small></button>`).join("") || "<small>No deals</small>"}</section>`;
+    }).join("")}</div><p id="board-help" class="board-help">Drag to change stage, or use the stage selector inside a deal.</p>`;
 }
 
-function activities(list = state.activities) {
-  return list.length
-    ? `<ul class="activity-list">${[...list]
-        .sort((a, b) => a.done - b.done || a.date.localeCompare(b.date))
-        .map(
-          (item) =>
-            `<li class="row-between"><div><strong>${esc(item.label)}</strong><small>${esc(findDeal(item.deal)?.name || "")} · ${esc(item.date)}</small></div>${item.done ? '<span class="badge">Complete</span>' : button("Mark complete", "complete", item.id)}</li>`,
-        )
-        .join("")}</ul>`
-    : empty("No activities yet.");
+function activities(list = state.activities, { showDealLink = false, emptyMessage = "No activities yet." } = {}) {
+  if (!list.length) return empty(emptyMessage);
+  const now = Date.now();
+  return `<ul class="activity-list">${[...list]
+    .sort((a, b) => a.done - b.done || activityDue(a) - activityDue(b))
+    .map((item) => {
+      const deal = findDeal(item.deal);
+      const detail = [item.kind, item.assignee, activityDateLabel(item)].filter(Boolean).join(" · ");
+      const status = item.done ? "Complete" : activityDue(item) < now ? "Overdue" : "Open";
+      return `<li class="row-between crm-activity">
+        <div><strong>${esc(item.label)}</strong><small>${esc(detail)}</small>
+        ${showDealLink && deal ? button(deal.name, "deal", deal.id, "crm-deal-link") : ""}</div>
+        <div class="actions"><span class="badge deal-outcome ${status === "Overdue" ? "outcome-lost" : ""}">${status}</span>
+        ${item.done ? "" : button("Mark complete", "complete", item.id)}</div></li>`;
+    }).join("")}</ul>`;
 }
 
 function contactList() {
@@ -261,7 +280,7 @@ function contactList() {
 function templates(dealId = "") {
   const deal = findDeal(dealId);
   const types = [...new Set(catalog.map(([, type]) => type))];
-  return `${heading("Document templates", deal ? `For deal ${deal.name}` : "Browse 10 templates across 7 document types.")}
+  return `${heading("Document templates", deal ? `For deal ${deal.name}` : "Browse 10 templates across 7 document types.", deal ? button("Back to deal", "deal", deal.id) : "")}
     <div class="toolbar controls">${controls([["", "All types"], ...types.map((type) => [type, type])], "type", "Filter by document type")}</div>
     <div class="catalog">${catalog
       .filter(([, type]) => !filters.type || filters.type === type)
@@ -375,46 +394,98 @@ function paper(template, values, images = {}) {
 }
 
 function openModal(title, content) {
+  delete modal.dataset.record;
+  delete modal.dataset.recordId;
   modal.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button type="button" class="icon-btn" aria-label="Close dialog" data-action="close">×</button></div><div class="dialog-body">${content}</div>`;
   if (!modal.open) modal.showModal();
 }
 
+
+function stageInputOptions(deal) {
+  const recorded = options(stages.map((name, index) => [index, name]), deal.stage);
+  return deal.stage === null ? '<option value="" disabled selected>Stage unrecorded</option>' + recorded : recorded;
+}
+
+function activityForm(deal) {
+  const owners = [...new Set(state.deals.map((item) => item.owner))].sort();
+  return `<form id="activity-form" data-id="${esc(deal?.id)}" class="crm-followup-form">
+    <div class="fields">
+      ${deal ? "" : `<label class="field">Deal<select name="deal" required>
+        <option value="">Choose a deal</option>${options(state.deals.map((item) => [item.id, item.name]), "")}
+      </select></label>`}
+      <label class="field">Follow-up title<input name="label" required maxlength="120"></label>
+      <label class="field">Type<select name="kind">${options(activityKinds.map((kind) => [kind, kind]), "Call")}</select></label>
+      <label class="field">Assignee<select name="assignee" required>${options([["", "Choose an assignee"], ...owners.map((owner) => [owner, owner])], deal?.owner ?? "")}</select></label>
+      <label class="field">Due date · Bali<input name="date" type="date" value="${baliDateKey()}" required></label>
+      <label class="field">Due time (optional)<input name="time" type="time"></label>
+    </div>
+    <button class="btn primary" type="submit">Schedule follow-up</button>
+  </form>`;
+}
+
 function showDeal(id) {
   const deal = findDeal(id);
+  if (!deal) return;
   const person = findPerson(deal.contact);
   const docs = state.documents.filter((doc) => doc.deal === id);
+  const history = state.events.filter((event) => event.deal === id).slice().reverse();
+  const due = nextFollowup(deal);
+  const linkedDocs = docs.length ? `<ul class="activity-list">${docs.map((doc) => {
+    const template = catalog.find(([code]) => code === doc.code);
+    return `<li class="row-between"><div><strong>${esc(template?.[2] ?? doc.code)}</strong><small>${esc(doc.code)} · ${esc(doc.status)}</small></div>
+      ${button("Open document", "navigate", "documents/" + doc.id)}</li>`;
+  }).join("")}</ul>` : empty("No documents for this deal yet.");
   openModal(
     deal.name,
     `<div class="row-between"><p>${esc(deal.area)} · ${esc(deal.owner)}</p><strong>${money(deal.amount)}</strong></div>
-    <section><label class="field">Deal stage<select data-change="stage" data-id="${id}">${options(
-      stages.map((s, i) => [i, s]),
-      deal.stage,
-    )}</select></label></section>
-    <section><h3>Related contact</h3><p>${esc(person?.[1] || "No contact linked")} <small>${esc(person?.[2] || "")}</small></p>${person ? button("Open contact", "contact", person[0]) : ""}</section>
-    <section><h3>Follow-ups</h3>${activities(state.activities.filter((a) => a.deal === id))}
-    <form id="activity-form" data-id="${id}" class="controls"><input name="label" aria-label="Follow-up title" placeholder="Follow-up title" required><input name="date" aria-label="Follow-up due date" type="date" required><button class="btn" type="submit">Add</button></form></section>
-    <section><div class="row-between"><h3>Related documents</h3>${button("+ Create document", "navigate", `builder/001A/${id}`, "primary")}</div>
-    ${docs.length ? `<ul class="activity-list">${docs.map((d) => `<li><button class="btn" data-action="navigate" data-key="documents/${d.id}">${d.code} · ${d.status}</button></li>`).join("")}</ul>` : empty("No documents for this deal yet.")}</section>
-    ${
-      state.events.some((event) => event.deal === id)
-        ? `<section><h3>Deal history</h3><ul class="activity-list">${state.events
-            .filter((e) => e.deal === id)
-            .map((e) => `<li>${esc(e.label)}</li>`)
-            .join("")}</ul></section>`
-        : ""
-    }`,
+    <section class="crm-deal-facts">
+      <label class="field">Deal stage<select data-change="stage" data-id="${esc(id)}">${stageInputOptions(deal)}</select></label>
+      <label class="field">Deal outcome<select data-change="outcome" data-id="${esc(id)}">${options(outcomes, deal.outcome)}</select></label>
+      <div><small>Next follow-up · Bali</small><p>${due ? esc(activityDateLabel(due)) : "Unscheduled"}</p></div>
+      ${deal.closedAt ? `<div><small>Closed · Bali</small><p>${crmDateTime.format(deal.closedAt)}</p></div>` : ""}
+    </section>
+    <section><h3>Primary contact</h3><p>${esc(person?.[1] || "No contact linked")} <small>${esc(person?.[2] || "")}</small></p>${person ? button("Open contact", "contact", person[0]) : ""}</section>
+    <section><div class="row-between"><h3>Follow-ups</h3>${button("+ Schedule follow-up", "newActivity", id)}</div>
+      ${activities(state.activities.filter((item) => item.deal === id))}</section>
+    <section><div class="row-between"><h3>Linked documents</h3>${button("Choose template", "navigate", "templates/" + id, "primary")}</div>${linkedDocs}</section>
+    <section><h3>Deal history</h3>${history.length
+      ? `<ul class="activity-list">${history.map((entry) => `<li>${esc(entry.label)}${entry.at ? `<small>${crmDateTime.format(entry.at)}</small>` : ""}</li>`).join("")}</ul>`
+      : empty("No changes recorded.")}</section>`,
   );
-  modal.dataset.deal = id;
+  modal.dataset.record = "deal";
+  modal.dataset.recordId = id;
 }
 
 function showContact(id) {
-  const [, name, company, email] = findPerson(id);
+  const person = findPerson(id);
+  if (!person) return;
+  const [, name, company, email] = person;
   const deals = state.deals.filter((deal) => deal.contact === id);
-  modal.dataset.deal = "";
+  const followups = state.activities.filter((item) => item.contact === id);
   openModal(
     name,
-    `<p>${esc(company)} · ${esc(email)}</p><section><h3>Related deals</h3>${deals.length ? `<ul class="activity-list">${deals.map((d) => `<li>${button(d.name, "deal", d.id)}</li>`).join("")}</ul>` : empty("No related deals yet.")}</section>`,
+    `<p>${esc(company)} · ${esc(email)}</p>
+    <section><h3>Related deals</h3>${deals.length
+      ? `<ul class="activity-list">${deals.map((deal) => `<li class="row-between">${button(deal.name, "deal", deal.id)}${outcomeBadge(deal.outcome)}</li>`).join("")}</ul>`
+      : empty("No related deals yet.")}</section>
+    <section><h3>Follow-ups</h3>${activities(followups, { showDealLink: true })}</section>`,
   );
+  modal.dataset.record = "contact";
+  modal.dataset.recordId = id;
+}
+
+function newActivity(id) {
+  const deal = findDeal(id);
+  openModal("Schedule follow-up", activityForm(deal));
+  modal.querySelector('input[name="label"]').focus();
+}
+
+function refreshRecord() {
+  const { record, recordId } = modal.dataset;
+  render();
+  if (!modal.open) return;
+  if (record === "deal") showDeal(recordId);
+  if (record === "contact") showContact(recordId);
 }
 
 function selectTemplate(key) {
@@ -483,10 +554,8 @@ function render() {
     builder: () => documentBuilder(id, dealId),
     templates: () => templates(id),
     documents: () => (id ? openSavedDocument(id) : documentList()),
-    overview: () =>
-      `${heading("Overview", "View team activity and pipeline totals.")}${stats()}<section class="panel"><h2>Follow-ups</h2>${activities()}</section>`,
-    activities: () =>
-      `${heading("Activities", "Manage follow-ups across deals.")}<section class="panel"><h2>Follow-up list</h2>${activities()}</section>`,
+    overview: overviewPage,
+    activities: activityPage,
   };
   main.innerHTML = pages[page]();
   restoreBuilderImages(main.querySelector("#guided-builder"));
@@ -503,12 +572,14 @@ document.addEventListener("click", (event) => {
     },
     view: () => {
       filters.view = key;
+      saveCrmFilters();
       render();
       main.querySelector(`[data-action="view"][data-key="${key}"]`).focus();
     },
     deal: () => showDeal(key),
     contact: () => showContact(key),
     newDeal,
+    newActivity: () => newActivity(key),
     close: () => modal.close(),
     template: () => selectTemplate(key),
     start: () => openBuilder(key),
@@ -516,13 +587,10 @@ document.addEventListener("click", (event) => {
       const activity = state.activities.find((item) => item.id === key);
       if (!activity || activity.done) return;
       activity.done = true;
-      state.events.push({
-        deal: activity.deal,
-        label: `Follow-up complete · ${activity.label}`,
-      });
+      activity.completedAt = Date.now();
+      recordCrmEvent(activity.deal, `Follow-up complete · ${activity.label}`);
       save();
-      render();
-      if (modal.open) showDeal(activity.deal);
+      refreshRecord();
       announce("Follow-up complete.");
     },
   };
@@ -533,34 +601,51 @@ document.addEventListener("input", (event) => {
   const field = event.target;
   if (field.dataset.filter === "q") {
     filters.q = field.value;
+    saveCrmFilters();
     document.getElementById("deal-results").innerHTML = dealResults();
   }
 });
+
 
 document.addEventListener("change", (event) => {
   const field = event.target;
   if (field.dataset.filter && field.dataset.filter !== "q") {
     filters[field.dataset.filter] = field.value;
+    saveCrmFilters();
     render();
     main.querySelector(`[data-filter="${field.dataset.filter}"]`)?.focus();
   }
-  if (field.dataset.change !== "stage") return;
-  if (!moveDeal(field.dataset.id, Number(field.value))) return;
-  showDeal(field.dataset.id);
-  modal.querySelector("select").focus();
+  const { change, id } = field.dataset;
+  if (change === "stage" && moveDeal(id, Number(field.value))) {
+    showDeal(id);
+    modal.querySelector('[data-change="stage"]').focus();
+  }
+  if (change === "outcome" && changeOutcome(id, field.value)) {
+    showDeal(id);
+    modal.querySelector('[data-change="outcome"]').focus();
+  }
 });
 
 function moveDeal(id, next) {
   const deal = findDeal(id);
   if (!deal || !stages[next] || next === deal.stage) return false;
-  state.events.push({
-    deal: deal.id,
-    label: `${stages[deal.stage]} → ${stages[next]}`,
-  });
+  recordCrmEvent(id, `Stage · ${stageLabel(deal)} → ${stages[next]}`);
   deal.stage = next;
   save();
   render();
   announce(`${deal.name} moved to ${stages[next]}.`);
+  return true;
+}
+
+function changeOutcome(id, outcome) {
+  const deal = findDeal(id);
+  if (!deal || deal.outcome === outcome || !outcomes.some(([key]) => key === outcome)) return false;
+  recordCrmEvent(id, `Outcome · ${outcomeLabel(deal.outcome)} → ${outcomeLabel(outcome)}`);
+  deal.outcome = outcome;
+  deal.closedAt = outcome === "open" ? null : Date.now();
+  save();
+  render();
+  announce(`Deal outcome set to ${outcomeLabel(outcome)}.`);
   return true;
 }
 
@@ -570,32 +655,40 @@ document.addEventListener("submit", (event) => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(form));
   if (form.id === "deal-form") {
-    state.deals.push({
-      ...data,
-      name: data.name.trim(),
-      area: data.area.trim(),
-      id: crypto.randomUUID(),
-      amount: Number(data.amount),
-      stage: Number(data.stage),
-    });
+    const name = data.name.trim();
+    const area = data.area.trim();
+    if (!name || !area) {
+      announce("Enter a deal name and location.");
+      return;
+    }
+    const deal = {
+      ...data, name, area, id: crypto.randomUUID(), amount: Number(data.amount),
+      stage: Number(data.stage), outcome: "open", closedAt: null,
+    };
+    state.deals.push(deal);
+    recordCrmEvent(deal.id, "Deal created");
     save();
     modal.close();
     render();
     announce("Deal created.");
+    return;
   }
-  if (form.id === "activity-form" && data.label.trim()) {
-    state.activities.push({
-      ...data,
-      label: data.label.trim(),
-      id: crypto.randomUUID(),
-      deal: form.dataset.id,
-      done: false,
-    });
-    save();
-    render();
-    showDeal(form.dataset.id);
-    announce("Follow-up added.");
+  const label = data.label.trim();
+  const deal = findDeal(form.dataset.id || data.deal);
+  if (!label || !deal || !data.date || !data.assignee || !activityKinds.includes(data.kind)) {
+    announce("Choose a deal and complete the follow-up details.");
+    return;
   }
+  state.activities.push({
+    id: crypto.randomUUID(), label, deal: deal.id, contact: deal.contact,
+    kind: data.kind, assignee: data.assignee, date: data.date, time: data.time, done: false,
+  });
+  recordCrmEvent(deal.id, `Follow-up scheduled · ${label}`);
+  save();
+  render();
+  if (form.dataset.id) showDeal(deal.id);
+  else modal.close();
+  announce("Follow-up scheduled.");
 });
 
 const menu = document.getElementById("menu");
@@ -658,6 +751,7 @@ mobileNavigation.addEventListener("change", ({ matches }) => {
 window.addEventListener("hashchange", () => {
   setNavigationOpen(false);
   if (modal.open) modal.close();
+  readCrmFilters();
   render();
   window.scrollTo(0, 0);
   main.focus();
@@ -677,4 +771,5 @@ nav.innerHTML = navigation
       </details>`,
   )
   .join("");
+readCrmFilters();
 render();

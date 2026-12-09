@@ -11,7 +11,7 @@ const catalog = [
   ["007", "KP Partner Membership Agreement", "KP Partner Membership Agreement"],
 ];
 
-const stages = ["Inquiry", "Qualified", "Viewing", "Negotiation", "Closed won"];
+const stages = ["Inquiry", "Qualified", "Viewing", "Negotiation"];
 const people = [
   ["c1", "Maya Lestari", "Aruna Studio", "maya@aruna.example"],
   ["c2", "Rafi Pradana", "Nusa Living", "rafi@nusa.example"],
@@ -82,7 +82,9 @@ const seed = {
       name: "Luma Garden Suite",
       area: "Berawa",
       amount: 2600000000,
-      stage: 4,
+      stage: 3,
+      outcome: "won",
+      closedAt: Date.now() - 86_400_000,
       contact: "c2",
       owner: "Ayu",
     },
