@@ -9,6 +9,10 @@
     <link rel="icon" href="assets/kibarer-property.png" type="image/png" />
     <link rel="stylesheet" href="styles.css?v=16" />
     <link rel="stylesheet" href="ui-preview/account.css?v=3" />
+    <script type="module">
+      import { ensureCrossOriginIsolation } from './vendor/office/isolation.js';
+      await ensureCrossOriginIsolation('./pdf-worker.js');
+    </script>
     <script src="fixtures.js?v=12" defer></script>
     <script src="review-fields.js?v=11" defer></script>
     <script src="additional-review-fields.js?v=1" defer></script>
@@ -18,10 +22,10 @@
     <script src="master-manifest.js?v=1" defer></script>
     <script src="vendor/pdf-lib.min.js" defer></script>
     <script src="vendor/jszip.min.js" defer></script>
-    <script src="master-builder.js?v=1" defer></script>
-    <script src="document-builder.js?v=18" defer></script>
+    <script src="master-builder.js?v=2" defer></script>
+    <script src="document-builder.js?v=19" defer></script>
     <script src="crm.js?v=12" defer></script>
-    <script src="app.js?v=18" defer></script>
+    <script src="app.js?v=19" defer></script>
     <script src="ui-preview/account.js?v=4" defer></script>
   </head>
   <body>

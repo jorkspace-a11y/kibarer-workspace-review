@@ -203,7 +203,7 @@ function documentBuilder(code, saved) {
         <div class="builder-actions">
           <div class="builder-download-row">
             <button type="button" class="btn builder-preview-jump" data-builder-preview>Preview</button>
-            <button id="builder-download" class="btn primary" type="submit" ${complete !== required ? "disabled" : ""}>${["001A", "001B"].includes(source) ? "Download PDF" : "Download Word"}</button>
+            <button id="builder-download" class="btn primary" type="submit" ${complete !== required ? "disabled" : ""}>Download PDF</button>
             <a class="inline-link" href="assets/masters/${esc(source)}.pdf" download="Kibarer-${esc(source)}-Master.pdf">Download blank master PDF</a>
             <small id="download-requirements">${requirementsMessage(complete, required)}</small>
           </div>
@@ -245,7 +245,7 @@ function builderValues(form) {
 function requirementsMessage(complete, required) {
   const remaining = required - complete;
   return remaining === 0
-    ? "Sample PDF for review."
+    ? "Ready to download."
     : `${remaining} required ${remaining === 1 ? "item" : "items"} left`;
 }
 
@@ -364,7 +364,7 @@ function recordDocumentDownload(form, template, values) {
   doc.template ??= template;
   doc.status = "PDF ready";
   doc.values = values;
-  doc.history.push("Sample PDF generated");
+  doc.history.push("PDF generated");
   save();
   return doc.id;
 }
@@ -390,12 +390,12 @@ async function generateBuilderDownload(form) {
   status.textContent = "Loading PDF tools…";
   try {
     const source = template[3] || template[0];
-    const isPdf = ["001A", "001B"].includes(source);
-    const blob = isPdf ? await filledBookingMaster(source, values, images) : await filledWordMaster(source, values);
+    const isBooking = ["001A", "001B"].includes(source);
+    const blob = isBooking ? await filledBookingMaster(source, values, images) : await filledAgreementPdf(source, values, status);
     if (!form.isConnected) return;
     if (link.href.startsWith("blob:")) URL.revokeObjectURL(link.href);
     link.href = URL.createObjectURL(blob);
-    link.download = `Kibarer-${template[0]}.${isPdf ? "pdf" : "docx"}`;
+    link.download = `Kibarer-${template[0]}.pdf`;
     link.hidden = false;
     link.click();
     const id = recordDocumentDownload(form, template, values);

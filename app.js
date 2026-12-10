@@ -274,7 +274,7 @@ function dashboard() {
     <div class="review-dashboard">
       <section class="panel">
         <h2>Booking Form · Leasehold</h2>
-        <p class="muted">Edit the example, preview the document and download a review PDF.</p>
+        <p class="muted">Edit the example, preview the document and download the PDF.</p>
         <div class="actions"><a class="btn primary" href="#builder/001A/example">Try 001A</a>
           <a class="btn" href="#builder">Start a blank document</a></div>
       </section>

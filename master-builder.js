@@ -10,7 +10,7 @@ function masterPaper(template, values, images) {
   const code = template[3] || template[0];
   const master = driveMasters[code];
   return `<div class="master-pages" aria-label="Drive master preview">
-    ${!master.slots.length ? '<p class="muted master-format-note">Source layout shown below. Download Word to see your completed document.</p>' : ''}
+    ${!master.slots.length ? '<p class="muted master-format-note">Source layout shown below. Download the PDF to see your completed agreement.</p>' : ''}
     ${master.pages.map((page, index) => `<figure class="master-page" style="aspect-ratio:${page.width}/${page.height}">
       <img class="master-background" src="${masterAssets + page.image}" alt="${esc(template[2])}, master page ${index + 1}" loading="lazy" width="${Math.round(page.width)}" height="${Math.round(page.height)}">
       ${master.slots.filter(slot => slot.page === index).map(slot => {
@@ -130,4 +130,25 @@ for (const [code, master] of Object.entries(driveMasters)) {
     sections.get(field.section).push([masterFieldKey(code,field.key),field.label,kind,field.required]);
   }
   mappedReviewSections[code] = [...sections];
+}
+
+
+let agreementEngine;
+
+async function filledAgreementPdf(code, values, status) {
+  if (!window.crossOriginIsolated) {
+    throw new Error("Reload the builder in a browser with service workers enabled to prepare your PDF.");
+  }
+  const master = await filledWordMaster(code, values);
+  const { OfficeEngine } = await import('./vendor/office/office-engine.js');
+  agreementEngine ??= new OfficeEngine();
+  status.textContent = agreementEngine.state === 'ready'
+    ? "Preparing your PDF…"
+    : "Loading the PDF engine. The first download is about 30 MB.";
+  const file = new File([master], code + ".docx", { type: master.type });
+  const { blob } = await agreementEngine.convertFile(file, 'pdf');
+  if (await blob.slice(0, 5).text() !== '%PDF-') {
+    throw new Error("The PDF could not be created. Try again.");
+  }
+  return blob;
 }
