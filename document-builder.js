@@ -212,8 +212,17 @@ function documentBuilder(code, saved) {
         </div>
       </form>
       <aside class="builder-preview" aria-label="Document preview" tabindex="-1">
-        <div class="row-between"><h2>${["001A", "001B"].includes(source) ? "Live document preview" : "Master layout"}</h2><button type="button" class="btn builder-edit-jump" data-builder-edit>Edit details</button></div>
-        <div id="paper-preview">${paper(template, values)}</div>
+        <div class="row-between"><h2>Live document preview</h2><button type="button" class="btn builder-edit-jump" data-builder-edit>Edit details</button></div>
+        <div id="paper-preview" aria-busy="true">
+          <div class="preview-controls">
+            <button type="button" class="btn" data-preview-step="-1" aria-label="Previous preview page" disabled>Previous</button>
+            <span data-preview-counter aria-live="polite"></span>
+            <button type="button" class="btn" data-preview-step="1" aria-label="Next preview page" disabled>Next</button>
+          </div>
+          <p data-preview-status role="status">Loading preview…</p>
+          <button type="button" class="btn" data-preview-retry hidden>Retry preview</button>
+          <div data-preview-page></div>
+        </div>
       </aside>
     </div>`;
 }
@@ -290,11 +299,7 @@ function refreshBuilder(form) {
     filename.textContent = asset?.name ?? "";
     section.querySelector("[data-remove-image]").hidden = !asset;
   }
-  document.getElementById("paper-preview").innerHTML = paper(
-    builderTemplate(form),
-    builderValues(form),
-    images,
-  );
+  if (livePreview?.form === form) livePreview.update();
 }
 
 async function loadBuilderExample(form) {
@@ -390,8 +395,11 @@ async function generateBuilderDownload(form) {
   status.textContent = "Loading PDF toolsâ€¦";
   try {
     const source = template[3] || template[0];
-    const isBooking = ["001A", "001B"].includes(source);
-    const blob = isBooking ? await filledBookingMaster(source, values, images) : await filledAgreementPdf(source, values, status);
+    const preview = livePreview;
+    preview.update();
+    const snapshot = preview.snapshot;
+    const blob = await preview.pdf(snapshot);
+    if (!preview.current(snapshot)) throw new Error("The form changed. Download the updated PDF.");
     if (!form.isConnected) return;
     if (link.href.startsWith("blob:")) URL.revokeObjectURL(link.href);
     link.href = URL.createObjectURL(blob);

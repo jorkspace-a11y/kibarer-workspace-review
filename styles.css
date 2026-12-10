@@ -1203,3 +1203,7 @@ dialog::backdrop {
 .master-entry {font-family:Arial,sans-serif;color:#000;line-height:1.1;white-space:nowrap;overflow:hidden}
 .master-upload {object-fit:contain}
 .master-format-note {font-size:13px}
+.preview-controls {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+[data-preview-page] canvas {display:block;width:100%;height:auto;background:white}
+[data-preview-status]:not(:empty) {margin:8px 0;color:var(--muted)}
+.btn[hidden] {display:none}

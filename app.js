@@ -489,8 +489,11 @@ function render() {
     templates: () => manageTemplates(id),
     documents: () => (id ? openSavedDocument(id) : documentList()),
   };
+  livePreview?.close();
+  livePreview = null;
   main.innerHTML = pages[page]();
   const form = main.querySelector("#guided-builder");
+  if (form && !document.getElementById("workspace-app").hidden) livePreview = new BuilderPreview(form);
   restoreBuilderImages(form);
   if (page === "builder" && mode === "example" && form) void loadBuilderExample(form);
 }
