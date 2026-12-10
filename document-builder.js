@@ -68,10 +68,13 @@ function priceInputs(price, values) {
 
 function documentFieldValue(code, key, type, values) {
   const price = priceDetails(code);
-  if (price?.primary !== key)
+  if (price?.primary !== key) {
+    if ((type === "usd" || type === "eur") && values[key])
+      return `${type.toUpperCase()} ${foreignNumber.format(Number(values[key]))}`;
     return type === "idr" && values[key]
       ? money(Number(values[key]))
       : values[key];
+  }
 
   const currency = price.currency || values.equivalentCurrency;
   const idr = values.amount ? money(Number(values.amount)) : "";
@@ -126,23 +129,26 @@ function reviewField([key, label, type, required], price, values) {
     </div>`;
   }
   const choices = reviewChoices[type];
-  const numeric = type === "number" || type === "idr";
+  const numeric = ["number", "idr", "usd", "eur"].includes(type);
   const control = choices
     ? `<select name="${key}" data-builder-field ${required ? "required" : ""}>${options([["", "Select"], ...choices.map((option) => [option, option])], values[key])}</select>`
     : `<input type="${numeric ? "number" : type}" name="${key}" value="${esc(values[key])}" data-builder-field
-        ${type === "idr" ? 'min="0" step="1" inputmode="numeric"' : numeric ? 'min="0" step="any" inputmode="decimal"' : ""}
+        ${type === "idr" ? 'min="0" step="1" inputmode="numeric"' : numeric ? `min="0" step="${type === "number" ? "any" : "0.01"}" inputmode="decimal"` : ""}
         ${required ? "required" : ""}>`;
   return `<label class="field review-input"><span>${esc(label)} ${required ? '<span class="field-required" aria-hidden="true">*</span>' : ""}</span>${control}</label>`;
 }
 
 function documentBuilder(code, saved) {
-  const template = catalog.find((item) => item[0] === code) ?? catalog[0];
-  code = template[0];
+  const template = saved
+    ? saved.template ?? originalReviewTemplate(code) ?? reviewTemplate(code)
+    : reviewTemplate(code) ?? reviewTemplate("001A");
+  if (!template) return heading("Document unavailable", "", '<a href="#builder" class="btn">New document</a>');
+  const [id, type, title, source, version] = template;
   const values = saved?.values ?? {};
-  const sections = sectionsFor(code);
-  const price = priceDetails(code);
-  const attachments = imageSlotsFor(code);
-  const requiredFields = fieldsFor(code).filter(([, , , required]) => required);
+  const sections = sectionsFor(source);
+  const price = priceDetails(source);
+  const attachments = imageSlotsFor(source);
+  const requiredFields = fieldsFor(source).filter(([, , , required]) => required);
   const required = requiredFields.length + attachments.filter((slot) => slot.required).length;
   const completeField = ([key]) =>
     Boolean(values[key]?.trim()) &&
@@ -158,17 +164,19 @@ function documentBuilder(code, saved) {
   const openSection = firstIncomplete < 0 && attachments.some((slot) => slot.required)
     ? sections.length : Math.max(firstIncomplete, 0);
 
-  return `${heading("Build a document", "Choose a template, fill in the details, and download a PDF.")}
+  return `${heading("Document Builder", "Fill in the details, preview and download.")}
     <div class="builder-layout">
-      <form id="guided-builder" data-code="${template[0]}" data-doc="${esc(saved?.id)}">
+      <form id="guided-builder" data-code="${esc(id)}" data-doc="${esc(saved?.id)}" data-source="${esc(source)}"
+        data-title="${esc(title)}" data-type="${esc(type)}" data-version="${esc(version)}">
         ${
           saved
-            ? `<h2 class="builder-template-title">${esc(template[2])}</h2>`
+            ? `<h2 class="builder-template-title">${esc(title)}</h2>`
             : `<div class="field builder-template"><label for="builder-template">Template</label>
           <select id="builder-template">${options(
-            catalog.map(([id, , title]) => [id, `${id} · ${title}`]),
-            template[0],
+            reviewCatalog().map(([code, , name]) => [code, `${code} · ${name}`]),
+            id,
           )}</select>
+          <button type="button" class="btn" data-builder-example>Load example</button>
         </div>`
         }
         <div class="builder-progress">
@@ -198,13 +206,12 @@ function documentBuilder(code, saved) {
             <button id="builder-download" class="btn primary" type="submit" ${complete !== required ? "disabled" : ""}>Download review PDF</button>
             <small id="download-requirements">${requirementsMessage(complete, required)}</small>
           </div>
-          ${code === "001A" ? '<a class="inline-link" href="https://github.com/jorkspace-a11y/kibarer-workspace-mockup/releases/tag/review-001a-20261210">001A Drive-master test PDF</a>' : ""}
           <p id="builder-message" role="status" aria-live="polite"></p>
           <a id="builder-file" class="inline-link" hidden>Save generated PDF</a>
         </div>
       </form>
       <aside class="builder-preview" aria-label="Document preview" tabindex="-1">
-        <h2>Preview</h2>
+        <div class="row-between"><h2>Live document preview</h2><button type="button" class="btn builder-edit-jump" data-builder-edit>Edit details</button></div>
         <div id="paper-preview">${paper(template, values)}</div>
       </aside>
     </div>`;
@@ -241,11 +248,16 @@ function requirementsMessage(complete, required) {
     : `${remaining} required ${remaining === 1 ? "item" : "items"} left`;
 }
 
+function builderTemplate(form) {
+  const { code, type, title, source, version } = form.dataset;
+  return [code, type, title, source, Number(version)];
+}
+
 function refreshBuilder(form) {
   const inputs = builderFields(form);
   const requiredInputs = inputs.filter((input) => input.required);
   const images = builderImages(form);
-  const slots = imageSlotsFor(form.dataset.code);
+  const slots = imageSlotsFor(form.dataset.source);
   const requiredSlots = slots.filter((slot) => slot.required);
   const complete =
     requiredInputs.filter(fieldIsComplete).length +
@@ -277,12 +289,61 @@ function refreshBuilder(form) {
     filename.textContent = asset?.name ?? "";
     section.querySelector("[data-remove-image]").hidden = !asset;
   }
-  const template = catalog.find(([code]) => code === form.dataset.code);
   document.getElementById("paper-preview").innerHTML = paper(
-    template,
+    builderTemplate(form),
     builderValues(form),
     images,
   );
+}
+
+async function loadBuilderExample(form) {
+  if (form.dataset.loadingExample) return;
+  form.dataset.loadingExample = "true";
+  const control = form.querySelector("[data-builder-example]");
+  if (control) control.disabled = true;
+  const message = form.querySelector("#builder-message");
+  message.textContent = "Loading example…";
+  const examples = {
+    form_no: "DEMO-001", agreement_no: "DEMO-001", property: "Example Courtyard Villa",
+    party: "Alex Example", vendor_email: "office@example.invalid", land_size: "250 m²",
+    plot_address: "Example Road", house_type: "Two-bedroom villa", building_details: "Two floors",
+    booking_fee: "42000000", lessee_email: "alex@example.invalid", lessee_nationality: "Example nationality",
+    amount: "4200000000", foreignAmount: "210000",
+  };
+  for (const input of form.querySelectorAll("[data-builder-field], input[data-builder-currency]:enabled")) {
+    if (input.value || (!input.required && !examples[input.name])) continue;
+    if (input.tagName === "SELECT") {
+      input.value = Array.from(input.options).find((item) => item.value)?.value ?? "";
+    } else {
+      input.value = examples[input.name] ?? ({
+        date: "2026-12-10",
+        email: "alex@example.invalid",
+        number: input.step === "any" ? "10" : input.step === "1" ? "10000000" : "10000",
+      })[input.type] ?? "Example detail";
+    }
+  }
+  refreshBuilder(form);
+  try {
+    const images = builderImages(form);
+    const files = { map: "synthetic-map.png", design: "synthetic-3d-design.jpg" };
+    await Promise.all(imageSlotsFor(form.dataset.source).map(async ({ key }) => {
+      const input = form.querySelector(`[data-builder-image="${key}"]`);
+      if (images[key] || input.dataset.touched) return;
+      const response = await fetch(`assets/${files[key]}`);
+      if (!response.ok) throw new Error("Image unavailable.");
+      const image = await prepareBuilderImage(new File([await response.blob()], files[key], {
+        type: key === "map" ? "image/png" : "image/jpeg",
+      }));
+      if (form.isConnected && !images[key] && !input.dataset.touched) images[key] = image;
+    }));
+    message.textContent = "Example loaded. You can edit the details.";
+  } catch {
+    message.textContent = "Example details loaded. Choose a local image to complete the form.";
+  } finally {
+    delete form.dataset.loadingExample;
+    if (control) control.disabled = false;
+    if (form.isConnected) refreshBuilder(form);
+  }
 }
 
 function guideLogo() {
@@ -319,7 +380,7 @@ function samplePdf(template, values, images) {
         layout: "lightHorizontalLines",
         table: {
           widths: [150, "*"],
-          body: documentRowsFor(template[0], values).map(([label, value]) => [
+          body: documentRowsFor(template[3], values).map(([label, value]) => [
             { text: label, bold: true, margin: [0, 7, 6, 7] },
             {
               text: value,
@@ -334,7 +395,7 @@ function samplePdf(template, values, images) {
         fontSize: 9,
         margin: [0, 16, 0, 0],
       },
-      ...imageSlotsFor(template[0])
+      ...imageSlotsFor(template[3])
         .filter((slot) => images[slot.key])
         .flatMap((slot) => [
           {
@@ -370,6 +431,7 @@ function recordDocumentDownload(form, template, values) {
     doc = {
       id: crypto.randomUUID(),
       code: template[0],
+      template,
       deal: "",
       status: "PDF ready",
       history: [],
@@ -377,6 +439,7 @@ function recordDocumentDownload(form, template, values) {
     state.documents.unshift(doc);
     form.dataset.doc = doc.id;
   }
+  doc.template ??= template;
   doc.status = "PDF ready";
   doc.values = values;
   doc.history.push("Sample PDF generated");
@@ -424,7 +487,7 @@ async function generateBuilderDownload(form) {
     form.dataset.generating === "true" ||
     form.querySelector('[data-processing="true"]') ||
     !builderFields(form).every(fieldIsComplete) ||
-    imageSlotsFor(form.dataset.code).some(
+    imageSlotsFor(form.dataset.source).some(
       (slot) => slot.required && !builderImages(form)[slot.key],
     )
   )
@@ -432,7 +495,7 @@ async function generateBuilderDownload(form) {
   const button = form.querySelector("#builder-download");
   const status = form.querySelector("#builder-message");
   const link = form.querySelector("#builder-file");
-  const template = catalog.find(([code]) => code === form.dataset.code);
+  const template = builderTemplate(form);
   const values = builderValues(form);
   const images = { ...builderImages(form) };
   form.dataset.generating = "true";
@@ -455,7 +518,7 @@ async function generateBuilderDownload(form) {
         status.textContent = "Your PDF is ready.";
         delete form.dataset.generating;
         if (form.isConnected) refreshBuilder(form);
-        if (imageSlotsFor(template[0]).length) {
+        if (imageSlotsFor(template[3]).length) {
           try {
             await useImageStore("readwrite", (store) => store.put(images, id));
           } catch {
@@ -500,6 +563,18 @@ document.addEventListener("change", (event) => {
   go(`builder/${event.target.value}`);
 });
 document.addEventListener("click", (event) => {
+  const example = event.target.closest("[data-builder-example]");
+  if (example) {
+    void loadBuilderExample(example.form);
+    return;
+  }
+  if (event.target.closest("[data-builder-edit]")) {
+    const form = main.querySelector("#guided-builder");
+    const top = form.querySelector("#builder-template, .builder-field summary");
+    top.scrollIntoView({ block: "center" });
+    top.focus({ preventScroll: true });
+    return;
+  }
   if (event.target.closest("[data-builder-preview]")) {
     const preview = main.querySelector(".builder-preview");
     preview.scrollIntoView({ block: "start" });

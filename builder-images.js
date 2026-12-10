@@ -108,14 +108,14 @@ function useImageStore(mode, action) {
 }
 
 async function restoreBuilderImages(form) {
-  if (!form?.dataset.doc || !imageSlotsFor(form.dataset.code).length) return;
+  if (!form?.dataset.doc || !imageSlotsFor(form.dataset.source).length) return;
   try {
     const saved = await useImageStore("readonly", (store) =>
       store.get(form.dataset.doc),
     );
     if (!saved || !form.isConnected) return;
     const images = builderImages(form);
-    for (const { key } of imageSlotsFor(form.dataset.code)) {
+    for (const { key } of imageSlotsFor(form.dataset.source)) {
       const input = form.querySelector(`[data-builder-image="${key}"]`);
       if (saved[key] && !input.dataset.touched) images[key] = saved[key];
     }

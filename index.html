@@ -6,21 +6,25 @@
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#ffffff" />
     <title>Kibarer Marketing Workspace</title>
-    <link rel="stylesheet" href="styles.css?v=13" />
+    <link rel="icon" href="assets/kibarer-property.png" type="image/png" />
+    <link rel="stylesheet" href="styles.css?v=15" />
     <script src="fixtures.js?v=12" defer></script>
     <script src="review-fields.js?v=11" defer></script>
-    <script src="builder-images.js?v=5" defer></script>
-    <script src="builder-rates.js?v=11" defer></script>
-    <script src="document-builder.js?v=15" defer></script>
+    <script src="additional-review-fields.js?v=1" defer></script>
+    <script src="review-templates.js?v=1" defer></script>
+    <script src="builder-images.js?v=6" defer></script>
+    <script src="builder-rates.js?v=12" defer></script>
+    <script src="document-builder.js?v=16" defer></script>
     <script src="crm.js?v=12" defer></script>
-    <script src="app.js?v=14" defer></script>
+    <script src="app.js?v=16" defer></script>
+    <script src="review-account.js?v=1" defer></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <div class="navigation-backdrop" aria-hidden="true"></div>
     <aside class="side" id="sidebar" aria-label="Workspace navigation">
       <div class="side-header">
-        <a class="brand" href="#builder">
+        <a class="brand" href="#overview">
           <img src="assets/kibarer-property.png" alt="Kibarer Property" />
         </a>
         <button
@@ -47,12 +51,29 @@
         >
           ☰
         </button>
-        <div id="crumb">Document Builder</div>
-        <span class="demo-label">Demo data</span>
+        <div id="crumb">Dashboard</div>
+        <div class="review-account">
+          <button class="btn" type="button" id="review-sign-in" aria-haspopup="dialog">Sign in</button>
+          <button class="btn" type="button" id="review-account-button" aria-label="Account menu" aria-controls="review-account-menu" aria-expanded="false" hidden>Demo User</button>
+          <div class="panel review-account-menu" id="review-account-menu" hidden>
+            <strong>Demo User</strong>
+            <button type="button" class="btn" id="review-sign-out">Sign out</button>
+          </div>
+        </div>
       </header>
       <main id="main" tabindex="-1"></main>
     </div>
     <dialog id="detail" aria-labelledby="dialog-title"></dialog>
+    <dialog id="review-sign-in-dialog" aria-labelledby="review-sign-in-title">
+      <div class="dialog-head"><h2 id="review-sign-in-title">Sign in</h2></div>
+      <div class="dialog-body">
+        <p class="muted">Use the demo account to try the workspace.</p>
+        <form method="dialog" class="actions">
+          <button class="btn primary" value="demo" autofocus>Use demo account</button>
+          <button class="btn" value="cancel">Cancel</button>
+        </form>
+      </div>
+    </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>

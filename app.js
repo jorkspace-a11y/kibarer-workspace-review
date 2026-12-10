@@ -3,15 +3,16 @@ const modal = document.getElementById("detail");
 const nav = document.getElementById("nav");
 const navigation = [
   [
-    "Document Builder",
+    "Workspace",
     [
-      ["builder", "Build document"],
-      ["documents", "Documents"],
-      ["templates", "Templates"],
+      ["overview", "Dashboard"],
+      ["builder", "Document Builder"],
+      ["documents", "Document List"],
     ],
   ],
 ];
 const legacyRoutes = new Map([
+  ["dashboard", "overview"],
   ["ringkasan", "overview"],
   ["kontak", "contacts"],
   ["aktivitas", "activities"],
@@ -268,17 +269,21 @@ function contactList() {
   );
 }
 
-function templates() {
-  const types = [...new Set(catalog.map(([, type]) => type))];
-  return `${heading("Document templates", "Browse 10 templates across 7 document types.")}
-    <div class="toolbar controls">${controls([["", "All types"], ...types.map((type) => [type, type])], "type", "Filter by document type")}</div>
-    <div class="catalog">${catalog
-      .filter(([, type]) => !filters.type || filters.type === type)
-      .map(
-        ([code, type, title]) =>
-          `<section class="panel template"><span class="code">${code}</span><h2>${esc(title)}</h2><small>${esc(type)}</small>${button("Preview template", "template", code)}</section>`,
-      )
-      .join("")}</div>`;
+function dashboard() {
+  return `${heading("Dashboard", "Try the Document Builder with example data.")}
+    <div class="review-dashboard">
+      <section class="panel">
+        <h2>Booking Form · Leasehold</h2>
+        <p class="muted">Edit the example, preview the document and download a review PDF.</p>
+        <div class="actions"><a class="btn primary" href="#builder/001A/example">Try 001A</a>
+          <a class="btn" href="#builder">Start a blank document</a></div>
+      </section>
+      <section class="panel">
+        <h2>Templates</h2>
+        <p class="muted">${reviewCatalog().length} templates available</p>
+        <a class="btn" href="#templates">Manage templates</a>
+      </section>
+    </div>`;
 }
 
 function documentList() {
@@ -293,77 +298,15 @@ function documentList() {
     table(
       ["Documents", "Status", "Version", "Actions"],
       state.documents.map((doc) => {
-        const template = catalog.find((t) => t[0] === doc.code);
-        return `<tr><td><strong>${esc(template[2])}</strong><small>${doc.code}</small></td><td><span class="badge">${doc.status}</span></td><td>v1</td><td><a class="btn" href="#documents/${doc.id}">Open</a></td></tr>`;
+        const template = doc.template ?? originalReviewTemplate(doc.code) ?? reviewTemplate(doc.code);
+        return `<tr><td><strong>${esc(template?.[2] ?? doc.code)}</strong><small>${esc(doc.code)}</small></td><td><span class="badge">${esc(doc.status)}</span></td><td>v${esc(template?.[4] ?? 1)}</td><td><a class="btn" href="#documents/${doc.id}">Open</a></td></tr>`;
       }),
     )
   );
 }
 
-const otherReviewSections = {
-  "002C": [
-    ["Parties", [["party", "Buyer", "text", true], ["seller", "Seller", "text", false]]],
-    ["Property and signing", [["property", "Property", "text", true], ["date", "Document date", "date", true]]],
-    ["Sale price and payments", [
-      ["amount", "Sale price (IDR)", "idr", true],
-      ["land_building_price", "Land and building price (IDR)", "idr", false],
-      ["contents_price", "FF&E price (IDR)", "idr", false],
-      ["escrow", "Booking and deposit escrow", "text", false],
-      ["balance_payee", "Balance payment recipient", "text", false],
-    ]],
-  ],
-  "003": [
-    ["Parties", [["party", "Lessor", "text", true], ["lessee", "Lessee", "text", false]]],
-    ["Lease object", [["property", "Lease object", "text", true], ["date", "Document date", "date", true]]],
-    ["Lease price", [
-      ["foreignAmount", "Lease price (USD)", "number", true],
-      ["bank_selling_rate", "Bank selling rate (IDR per USD)", "number", false],
-      ["payment_date", "Payment date", "date", false],
-      ["inventory_reference", "Inventory list reference", "text", false],
-    ]],
-  ],
-  "004": [
-    ["Parties", [["party", "Disclosing party", "text", true], ["receiving_party", "Receiving party", "text", false]]],
-    ["Agreement details", [["property", "Project or transaction", "text", true], ["date", "Document date", "date", true]]],
-  ],
-  "005": [
-    ["Parties", [["party", "First party", "text", true], ["contractor", "Contractor", "text", false]]],
-    ["Project and signing", [
-      ["property", "Project", "text", true], ["date", "Document date", "date", true],
-      ["plans_reference", "Plans and specifications reference", "text", false],
-    ]],
-    ["Price and installments", [
-      ["amount", "Construction price (IDR)", "idr", true],
-      ["first_payment", "First payment (IDR)", "idr", false],
-      ["second_payment", "Second payment (IDR)", "idr", false],
-      ["balance", "Balance (IDR)", "idr", false],
-    ]],
-  ],
-  "006": [
-    ["Parties", [["party", "Project Manager", "text", true], ["landowner", "Landowner", "text", false]]],
-    ["Project and signing", [
-      ["property", "Project or lease object", "text", true], ["date", "Document date", "date", true],
-      ["underlying_agreement", "Underlying agreement reference", "text", false],
-    ]],
-  ],
-  "007": [
-    ["Partner details", [["party", "Partner", "text", true], ["date", "Document date", "date", true]]],
-    ["Membership", [
-      ["membership_tier", "Tier", "tier", false],
-      ["billing_cadence", "Billing cadence", "billing", false],
-      ["amount", "Membership fee (IDR)", "idr", false],
-    ]],
-    ["Developer commission", [
-      ["commission_currency", "Developer payment currency", "foreign", false],
-      ["developer_payment", "Developer payment amount", "number", false],
-      ["developer_payment_date", "Developer payment date", "date", false],
-      ["commission_rate", "Bank Indonesia middle rate", "number", false],
-    ]],
-  ],
-};
-
 function sectionsFor(code) {
-  return mappedReviewSections[code] ?? otherReviewSections[code] ?? [];
+  return mappedReviewSections[code] ?? [];
 }
 
 function fieldsFor(code) {
@@ -373,14 +316,14 @@ function fieldsFor(code) {
 function paper(template, values, images = {}) {
   return `<article class="paper" aria-label="Sample document preview">
     <div class="paper-head"><img src="assets/kibarer-property.png" alt="Kibarer Property"><h2>${esc(template[2])}</h2></div>
-    <dl>${documentRowsFor(template[0], values)
+    <dl>${documentRowsFor(template[3] ?? template[0], values)
       .map(
         ([label, value]) =>
           `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`,
       )
       .join("")}</dl>
-    ${imagePreview(template[0], images)}
-    <small class="muted">Sample document for review.</small></article>`;
+    ${imagePreview(template[3] ?? template[0], images)}
+    <small class="muted">Review copy with the entered details.</small></article>`;
 }
 
 function openModal(title, content) {
@@ -516,35 +459,39 @@ function openBuilder(code) {
 }
 
 function render() {
-  const [requested, id] = route();
-  const page = navigation.some(([, links]) =>
+  const [requested, id, mode] = route();
+  const page = requested === "templates" || navigation.some(([, links]) =>
     links.some(([key]) => key === requested),
   )
     ? requested
-    : "builder";
+    : "overview";
   if (requested && requested !== page && requested !== "main") {
-    history.replaceState(null, "", "#builder");
+    history.replaceState(null, "", "#overview");
   }
+  const navPage = page === "templates" ? "overview" : page;
   const group = navigation.find(([, links]) =>
-    links.some(([key]) => key === page),
+    links.some(([key]) => key === navPage),
   );
-  const pageName = group[1].find(([key]) => key === page).at(-1);
+  const pageName = page === "templates" ? "Manage templates" : group[1].find(([key]) => key === navPage).at(-1);
   document.getElementById("crumb").innerHTML =
     `<span class="crumb-group">${group[0]}</span><span class="crumb-page">${pageName}</span>`;
   const currentLink = nav.querySelector('[aria-current="page"]');
-  const pageLink = nav.querySelector(`a[href="#${page}"]`);
+  const pageLink = nav.querySelector(`a[href="#${navPage}"]`);
   if (currentLink !== pageLink) {
     currentLink?.removeAttribute("aria-current");
     pageLink.setAttribute("aria-current", "page");
     pageLink.closest("details").open = true;
   }
   const pages = {
-    builder: () => documentBuilder(page === requested ? id : undefined),
-    templates,
+    overview: dashboard,
+    builder: () => documentBuilder(id),
+    templates: () => manageTemplates(id),
     documents: () => (id ? openSavedDocument(id) : documentList()),
   };
   main.innerHTML = pages[page]();
-  restoreBuilderImages(main.querySelector("#guided-builder"));
+  const form = main.querySelector("#guided-builder");
+  restoreBuilderImages(form);
+  if (page === "builder" && mode === "example" && form) void loadBuilderExample(form);
 }
 
 document.addEventListener("click", (event) => {

@@ -180,7 +180,7 @@ document.addEventListener("click", async (event) => {
   const button = event.target.closest("[data-use-reference-rate]");
   if (!button) return;
   const { form } = button;
-  const price = priceDetails(form.dataset.code);
+  const price = priceDetails(form.dataset.source);
   const input = referenceRateInput(form, price);
   const equivalent = otherPriceInput(input);
   const currency = () =>

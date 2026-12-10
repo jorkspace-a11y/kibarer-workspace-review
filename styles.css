@@ -182,7 +182,8 @@ small,
   border: 1px solid currentColor;
   border-radius: 2px;
 }
-.nav-symbol-overview::before {
+.nav-symbol-overview::before,
+.nav-symbol-dashboard::before {
   width: 15px;
   height: 12px;
   background:
@@ -872,6 +873,66 @@ dialog::backdrop {
 .builder-template {
   margin-bottom: 16px;
 }
+.builder-template [data-builder-example] {
+  justify-self: start;
+  margin-top: 6px;
+}
+.review-account {
+  margin-left: auto;
+  position: relative;
+}
+.review-account > .btn {
+  min-height: 40px;
+  white-space: nowrap;
+}
+.review-account-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 170px;
+  box-shadow: 0 8px 25px #15293418;
+}
+.review-account-menu strong {
+  display: block;
+  margin-bottom: 8px;
+}
+.review-account [hidden] {
+  display: none;
+}
+.review-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.review-dashboard .muted {
+  margin: 6px 0 12px;
+}
+.template-review-form, .template-review-list {
+  max-width: 720px;
+}
+.template-review-form {
+  display: grid;
+  gap: 12px;
+}
+.template-review-list {
+  list-style: none;
+}
+.template-review-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.template-review-list li + li {
+  border-top: 1px solid var(--line);
+}
+.template-review-list small {
+  display: block;
+}
 .builder-template-title,
 .builder-context {
   margin-bottom: 12px;
@@ -1008,8 +1069,11 @@ dialog::backdrop {
 .field-required {
   color: var(--accent-ink);
 }
-.builder-preview > h2 {
+.builder-preview > .row-between {
   margin-bottom: 8px;
+}
+.builder-edit-jump {
+  display: none;
 }
 .builder-download-row {
   display: flex;
@@ -1075,9 +1139,15 @@ dialog::backdrop {
   white-space: nowrap;
 }
 @media (max-width: 1020px) {
+  .review-dashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .builder-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
+  }
+  .builder-download-row .builder-preview-jump, .builder-edit-jump {
+    display: inline-flex;
   }
 }
 @media (max-width: 730px) {
