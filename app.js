@@ -314,6 +314,7 @@ function fieldsFor(code) {
 }
 
 function paper(template, values, images = {}) {
+  if (driveMasters[template[3] || template[0]]) return masterPaper(template, values, images);
   return `<article class="paper" aria-label="Sample document preview">
     <div class="paper-head"><img src="assets/kibarer-property.png" alt="Kibarer Property"><h2>${esc(template[2])}</h2></div>
     <dl>${documentRowsFor(template[3] ?? template[0], values)

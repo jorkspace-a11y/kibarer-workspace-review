@@ -1196,3 +1196,10 @@ dialog::backdrop {
     width: 100%;
   }
 }
+.master-pages {display:grid;gap:18px;min-width:0}
+.master-page {position:relative;container-type:inline-size;margin:0;background:#fff;box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.master-background {display:block;width:100%;height:auto}
+.master-entry,.master-upload {position:absolute}
+.master-entry {font-family:Arial,sans-serif;color:#000;line-height:1.1;white-space:nowrap;overflow:hidden}
+.master-upload {object-fit:contain}
+.master-format-note {font-size:13px}

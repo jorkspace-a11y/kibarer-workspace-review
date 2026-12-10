@@ -203,7 +203,8 @@ function documentBuilder(code, saved) {
         <div class="builder-actions">
           <div class="builder-download-row">
             <button type="button" class="btn builder-preview-jump" data-builder-preview>Preview</button>
-            <button id="builder-download" class="btn primary" type="submit" ${complete !== required ? "disabled" : ""}>Download review PDF</button>
+            <button id="builder-download" class="btn primary" type="submit" ${complete !== required ? "disabled" : ""}>${["001A", "001B"].includes(source) ? "Download PDF" : "Download Word"}</button>
+            <a class="inline-link" href="assets/masters/${esc(source)}.pdf" download="Kibarer-${esc(source)}-Master.pdf">Download blank master PDF</a>
             <small id="download-requirements">${requirementsMessage(complete, required)}</small>
           </div>
           <p id="builder-message" role="status" aria-live="polite"></p>
@@ -211,7 +212,7 @@ function documentBuilder(code, saved) {
         </div>
       </form>
       <aside class="builder-preview" aria-label="Document preview" tabindex="-1">
-        <div class="row-between"><h2>Live document preview</h2><button type="button" class="btn builder-edit-jump" data-builder-edit>Edit details</button></div>
+        <div class="row-between"><h2>${["001A", "001B"].includes(source) ? "Live document preview" : "Master layout"}</h2><button type="button" class="btn builder-edit-jump" data-builder-edit>Edit details</button></div>
         <div id="paper-preview">${paper(template, values)}</div>
       </aside>
     </div>`;
@@ -346,85 +347,6 @@ async function loadBuilderExample(form) {
   }
 }
 
-function guideLogo() {
-  const image = document.querySelector(".brand img");
-  if (!image.naturalWidth) return null;
-  const canvas = document.createElement("canvas");
-  canvas.width = 360;
-  canvas.height = Math.round(
-    (image.naturalHeight / image.naturalWidth) * canvas.width,
-  );
-  const context = canvas.getContext("2d");
-  if (!context) return null;
-  try {
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/png");
-  } catch {
-    return null;
-  }
-}
-
-function samplePdf(template, values, images) {
-  const logo = guideLogo();
-  return {
-    pageSize: "A4",
-    pageMargins: [48, 42, 48, 55],
-    info: { title: template[2], subject: "Kibarer sample document for review" },
-    defaultStyle: { fontSize: 11, color: "#152934" },
-    content: [
-      logo
-        ? { image: logo, width: 114, margin: [-9, 0, 0, 12] }
-        : { text: "Kibarer Property", bold: true, margin: [0, 0, 0, 14] },
-      { text: template[2], bold: true, fontSize: 20, margin: [0, 0, 0, 21] },
-      {
-        layout: "lightHorizontalLines",
-        table: {
-          widths: [150, "*"],
-          body: documentRowsFor(template[3], values).map(([label, value]) => [
-            { text: label, bold: true, margin: [0, 7, 6, 7] },
-            {
-              text: value,
-              margin: [0, 7, 0, 7],
-            },
-          ]),
-        },
-      },
-      {
-        text: "Sample document for review.",
-        color: "#52636c",
-        fontSize: 9,
-        margin: [0, 16, 0, 0],
-      },
-      ...imageSlotsFor(template[3])
-        .filter((slot) => images[slot.key])
-        .flatMap((slot) => [
-          {
-            text: slot.label,
-            pageBreak: "before",
-            bold: true,
-            fontSize: 17,
-            margin: [0, 0, 0, 15],
-          },
-          { image: images[slot.key].url, fit: [499, 680], alignment: "center" },
-        ]),
-    ],
-    footer: {
-      margin: [48, 5, 48, 0],
-      canvas: [
-        {
-          type: "line",
-          x1: 0,
-          y1: 0,
-          x2: 499,
-          y2: 0,
-          lineWidth: 1.2,
-          lineColor: "#dc5927",
-        },
-      ],
-    },
-  };
-}
-
 function recordDocumentDownload(form, template, values) {
   let doc = state.documents.find((item) => item.id === form.dataset.doc);
   if (!doc) {
@@ -447,41 +369,6 @@ function recordDocumentDownload(form, template, values) {
   return doc.id;
 }
 
-let pdfToolsPromise;
-
-function loadPdfTools() {
-  if (pdfToolsPromise) return pdfToolsPromise;
-  const scripts = ["vendor/pdfmake.min.js", "vendor/vfs_fonts.js"].map(
-    (src) => {
-      const script = document.createElement("script");
-      script.src = src;
-      // Fetch together and execute the font registration after the engine.
-      script.async = false;
-      return script;
-    },
-  );
-  const loads = scripts.map(
-    (script) =>
-      new Promise((resolve, reject) => {
-        script.onload = resolve;
-        script.onerror = reject;
-      }),
-  );
-  document.head.append(...scripts);
-  pdfToolsPromise = Promise.allSettled(loads).then((results) => {
-    if (
-      results.some((result) => result.status === "rejected") ||
-      typeof window.pdfMake?.createPdf !== "function"
-    ) {
-      scripts.forEach((script) => script.remove());
-      pdfToolsPromise = null;
-      throw new Error("PDF tools unavailable");
-    }
-    return window.pdfMake;
-  });
-  return pdfToolsPromise;
-}
-
 async function generateBuilderDownload(form) {
   if (
     form.dataset.generating === "true" ||
@@ -502,34 +389,24 @@ async function generateBuilderDownload(form) {
   button.disabled = true;
   status.textContent = "Loading PDF tools…";
   try {
-    const pdfMake = await loadPdfTools();
+    const source = template[3] || template[0];
+    const isPdf = ["001A", "001B"].includes(source);
+    const blob = isPdf ? await filledBookingMaster(source, values, images) : await filledWordMaster(source, values);
     if (!form.isConnected) return;
-    status.textContent = "Preparing your PDF…";
-    pdfMake
-      .createPdf(samplePdf(template, values, images))
-      .getBlob(async (blob) => {
-        if (!form.isConnected) return;
-        if (link.href.startsWith("blob:")) URL.revokeObjectURL(link.href);
-        link.href = URL.createObjectURL(blob);
-        link.download = `Kibarer-${template[0]}-Sample.pdf`;
-        link.hidden = false;
-        link.click();
-        const id = recordDocumentDownload(form, template, values);
-        status.textContent = "Your PDF is ready.";
-        delete form.dataset.generating;
-        if (form.isConnected) refreshBuilder(form);
-        if (imageSlotsFor(template[3]).length) {
-          try {
-            await useImageStore("readwrite", (store) => store.put(images, id));
-          } catch {
-            status.textContent =
-              "Your PDF is ready. Add the images again if you reopen this document.";
-          }
-        }
-      });
-  } catch {
-    status.textContent =
-      "The review PDF could not be prepared. Try again.";
+    if (link.href.startsWith("blob:")) URL.revokeObjectURL(link.href);
+    link.href = URL.createObjectURL(blob);
+    link.download = `Kibarer-${template[0]}.${isPdf ? "pdf" : "docx"}`;
+    link.hidden = false;
+    link.click();
+    const id = recordDocumentDownload(form, template, values);
+    status.textContent = "Your document is ready.";
+    if (imageSlotsFor(source).length) {
+      try { await useImageStore("readwrite", store => store.put(images, id)); }
+      catch { status.textContent = "Your document is ready. Add the images again if you reopen it."; }
+    }
+  } catch (error) {
+    status.textContent = error.message || "The document could not be prepared. Try again.";
+  } finally {
     delete form.dataset.generating;
     if (form.isConnected) refreshBuilder(form);
   }
