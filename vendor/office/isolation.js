@@ -38,6 +38,11 @@ export async function ensureCrossOriginIsolation(serviceWorkerUrl) {
         reload();
     } else {
         navigator.serviceWorker.addEventListener('controllerchange', reload);
+        // Local patch (Kibarer): a hard refresh (Ctrl+Shift+R) skips a worker that is
+        // already active, so no controllerchange ever fires. A normal reload brings it back.
+        navigator.serviceWorker.ready.then((registration) => {
+            if (registration.active && !navigator.serviceWorker.controller) reload();
+        });
     }
     return new Promise(() => {}); // pending until the reload
 }
