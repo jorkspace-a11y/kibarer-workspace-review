@@ -202,9 +202,10 @@ function documentBuilder(code, saved) {
         <div class="builder-actions">
           <div class="builder-download-row">
             <button type="button" class="btn builder-preview-jump" data-builder-preview>Preview</button>
-            <button id="builder-download" class="btn primary" type="submit" ${complete !== required ? "disabled" : ""}>Download PDF</button>
+            <button id="builder-download" class="btn primary" type="submit" ${complete !== required ? "disabled" : ""}>Download review PDF</button>
             <small id="download-requirements">${requirementsMessage(complete, required)}</small>
           </div>
+          ${code === "001A" ? '<a class="inline-link" href="https://github.com/jorkspace-a11y/kibarer-workspace-mockup/releases/tag/review-001a-20261210">001A Drive-master test PDF</a>' : ""}
           <p id="builder-message" role="status" aria-live="polite"></p>
           <a id="builder-file" class="inline-link" hidden>Save generated PDF</a>
         </div>
@@ -471,7 +472,7 @@ async function generateBuilderDownload(form) {
       });
   } catch {
     status.textContent =
-      "The PDF could not be prepared. Try Download PDF again.";
+      "The review PDF could not be prepared. Try again.";
     delete form.dataset.generating;
     if (form.isConnected) refreshBuilder(form);
   }
