@@ -196,14 +196,6 @@
   background: var(--accent-soft);
 }
 
-.account-settings {
-  margin-top: 16px;
-}
-
-.account-settings h2 {
-  margin-bottom: 12px;
-}
-
 .password-dialog {
   width: min(430px, calc(100vw - 28px));
   border-radius: var(--radius);

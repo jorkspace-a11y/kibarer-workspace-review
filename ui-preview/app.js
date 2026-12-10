@@ -7,9 +7,7 @@ const navigation = [
     [
       ["dashboard", "Dashboard"],
       ["builder", "Document Builder"],
-      ["templates", "Template Library"],
-      ["documents", "Documents List"],
-      ["settings", "Settings"],
+      ["documents", "Document List"],
     ],
   ],
 ];
@@ -35,7 +33,7 @@ const legacyLabels = new Map([
   ["Review syarat booking", "Review booking terms"],
 ]);
 const state = readState();
-const filters = { q: "", owner: "", stage: "", outcome: "", closed: "", sort: "", view: "board", type: "", queue: "open", assignee: "" };
+const filters = { q: "", owner: "", stage: "", outcome: "", closed: "", sort: "", view: "board", queue: "open", assignee: "" };
 let toastTimer;
 
 function readState() {
@@ -270,28 +268,15 @@ function contactList() {
   );
 }
 
-function templates() {
-  const types = [...new Set(catalog.map(([, type]) => type))];
-  return `${heading("Template Library", "")}
-    <div class="toolbar controls">${controls([["", "All types"], ...types.map((type) => [type, type])], "type", "Filter by document type")}</div>
-    <div class="catalog">${catalog
-      .filter(([, type]) => !filters.type || filters.type === type)
-      .map(
-        ([code, type, title]) =>
-          `<section class="panel template"><span class="code">${code}</span><h2>${esc(title)}</h2><small>${esc(type)}</small>${button("Preview template", "template", code)}</section>`,
-      )
-      .join("")}</div>`;
-}
-
 function documentList() {
   const add = button("+ New document", "navigate", "builder", "primary");
   if (!state.documents.length)
     return (
-      heading("Documents List", "", add) +
+      heading("Document List", "", add) +
       `<section class="panel"><h2>No documents yet</h2></section>`
     );
   return (
-    heading("Documents List", "", add) +
+    heading("Document List", "", add) +
     table(
       ["Document", "Status", "Date", "Actions"],
       state.documents.map((doc) => {
@@ -334,7 +319,7 @@ function dashboard() {
       <section class="dashboard-panel" aria-labelledby="library-title">
         <div class="dashboard-panel-header">
           <h2 id="library-title">Templates</h2>
-          <a class="workspace-text-link" href="#templates">View library <span aria-hidden="true">›</span></a>
+          <a class="workspace-text-link" href="#builder">Choose template <span aria-hidden="true">›</span></a>
         </div>
         <ul class="dashboard-list">${favorites.map(([code, , title]) => `<li>
           <a class="dashboard-row library-row" href="#builder/${esc(code)}">
@@ -345,20 +330,6 @@ function dashboard() {
       </section>
     </div>
   </div>`;
-}
-
-function settings() {
-  return `${heading("Settings", "")}
-    <form id="workspace-preferences" class="panel preferences">
-      <label class="field"><span>Default template</span>
-        <select name="defaultTemplate">${options(catalog.map(([code, , title]) => [code, title]), state.defaultTemplate ?? catalog[0][0])}</select>
-      </label>
-      <button type="submit" class="btn primary">Save settings</button>
-    </form>
-    <section class="panel preferences account-settings" aria-labelledby="account-settings-title">
-      <h2 id="account-settings-title">Account</h2>
-      <button type="button" class="btn" data-change-password>Change password</button>
-    </section>`;
 }
 
 const otherReviewSections = {
@@ -538,15 +509,6 @@ function refreshRecord() {
   if (record === "contact") showContact(recordId);
 }
 
-function selectTemplate(code) {
-  const template = catalog.find((item) => item[0] === code);
-  modal.dataset.deal = "";
-  openModal(
-    "Preview template",
-    `${paper(template, {})}<div class="actions section">${button("Use template", "start", code, "primary")}${button("Close", "close")}</div>`,
-  );
-}
-
 function newDeal() {
   modal.dataset.deal = "";
   openModal(
@@ -570,20 +532,15 @@ function newDeal() {
   );
 }
 
-function openBuilder(code) {
-  modal.close();
-  go(`builder/${code}`);
-}
-
 function render() {
   const [requested, id] = route();
-  const page = navigation.some(([, links]) =>
-    links.some(([key]) => key === requested),
-  )
-    ? requested
-    : "dashboard";
+  const page = requested === "templates"
+    ? "builder"
+    : navigation.some(([, links]) => links.some(([key]) => key === requested))
+      ? requested
+      : "dashboard";
   if (requested && requested !== page && requested !== "main") {
-    history.replaceState(null, "", "#dashboard");
+    history.replaceState(null, "", "#" + page);
   }
   const currentLink = nav.querySelector('[aria-current="page"]');
   const pageLink = nav.querySelector(`a[href="#${page}"]`);
@@ -594,23 +551,13 @@ function render() {
   }
   const pages = {
     dashboard,
-    builder: () => documentBuilder(id || state.defaultTemplate),
-    templates,
+    builder: () => documentBuilder(requested === "builder" ? id : undefined),
     documents: () => (id ? openSavedDocument(id) : documentList()),
-    settings,
   };
   main.dataset.page = page;
   main.innerHTML = pages[page]();
   restoreBuilderImages(main.querySelector("#guided-builder"));
 }
-
-document.addEventListener("submit", (event) => {
-  if (event.target.id !== "workspace-preferences") return;
-  event.preventDefault();
-  state.defaultTemplate = new FormData(event.target).get("defaultTemplate");
-  save();
-  announce("Settings saved.");
-});
 
 document.addEventListener("click", (event) => {
   const target = event.target.closest("[data-action]");
@@ -632,8 +579,6 @@ document.addEventListener("click", (event) => {
     newDeal,
     newActivity: () => newActivity(key),
     close: () => modal.close(),
-    template: () => selectTemplate(key),
-    start: () => openBuilder(key),
     complete: () => {
       const activity = state.activities.find((item) => item.id === key);
       if (!activity || activity.done) return;

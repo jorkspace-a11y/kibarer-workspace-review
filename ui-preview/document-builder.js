@@ -106,7 +106,7 @@ function openSavedDocument(id) {
   const saved = state.documents.find((doc) => doc.id === id);
   if (saved) return documentBuilder(saved.code, saved);
   return heading(
-    "Documents List",
+    "Document List",
     "This document is unavailable in this browser.",
     button("Back to documents", "navigate", "documents"),
   );
@@ -135,9 +135,21 @@ function reviewField([key, label, type, required], price, values) {
   return `<label class="field review-input"><span>${esc(label)} ${required ? '<span class="field-required" aria-hidden="true">*</span>' : ""}</span>${control}</label>`;
 }
 
+function templatePicker(code = "") {
+  return `<div class="field builder-template">
+    <label for="builder-template">Template</label>
+    <select id="builder-template">${options(
+      [["", "Choose a template"], ...catalog.map(([id, , title]) => [id, `${id} · ${title}`])],
+      code,
+    )}</select>
+  </div>`;
+}
+
 function documentBuilder(code, saved) {
-  const template = catalog.find((item) => item[0] === code) ?? catalog[0];
-  code = template[0];
+  const template = catalog.find((item) => item[0] === code);
+  if (!template) {
+    return `${heading("Document Builder", "")}<section class="panel preferences">${templatePicker()}</section>`;
+  }
   const values = saved?.values ?? {};
   const sections = sectionsFor(code);
   const price = priceDetails(code);
@@ -164,12 +176,7 @@ function documentBuilder(code, saved) {
         ${
           saved
             ? `<h2 class="builder-template-title">${esc(template[2])}</h2>`
-            : `<div class="field builder-template"><label for="builder-template">Template</label>
-          <select id="builder-template">${options(
-            catalog.map(([id, , title]) => [id, `${id} · ${title}`]),
-            template[0],
-          )}</select>
-        </div>`
+            : templatePicker(code)
         }
         <div class="builder-progress">
           <div class="row-between"><label for="required-progress">Required details</label><output id="builder-count" aria-live="polite">${complete} of ${required} complete</output></div>
@@ -369,7 +376,6 @@ function recordDocumentDownload(form, template, values) {
     doc = {
       id: crypto.randomUUID(),
       code: template[0],
-      deal: "",
       status: "PDF ready",
       history: [],
     };
@@ -496,7 +502,7 @@ document.addEventListener("change", (event) => {
     return;
   }
   if (event.target.id !== "builder-template") return;
-  go(`builder/${event.target.value}`);
+  go(event.target.value ? `builder/${event.target.value}` : "builder");
 });
 document.addEventListener("click", (event) => {
   if (event.target.closest("[data-builder-preview]")) {
