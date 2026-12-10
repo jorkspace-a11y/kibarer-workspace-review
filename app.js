@@ -464,9 +464,9 @@ function render() {
     links.some(([key]) => key === requested),
   )
     ? requested
-    : "overview";
-  if (requested && requested !== page && requested !== "main") {
-    history.replaceState(null, "", "#overview");
+    : "builder";
+  if (requested !== page && requested !== "main") {
+    history.replaceState(null, "", "#builder");
   }
   const navPage = page === "templates" ? "overview" : page;
   const group = navigation.find(([, links]) =>

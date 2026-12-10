@@ -8,23 +8,28 @@
     <title>Kibarer Marketing Workspace</title>
     <link rel="icon" href="assets/kibarer-property.png" type="image/png" />
     <link rel="stylesheet" href="styles.css?v=15" />
+    <link rel="stylesheet" href="ui-preview/account.css?v=3" />
     <script src="fixtures.js?v=12" defer></script>
     <script src="review-fields.js?v=11" defer></script>
     <script src="additional-review-fields.js?v=1" defer></script>
     <script src="review-templates.js?v=1" defer></script>
     <script src="builder-images.js?v=6" defer></script>
     <script src="builder-rates.js?v=12" defer></script>
-    <script src="document-builder.js?v=16" defer></script>
+    <script src="document-builder.js?v=17" defer></script>
     <script src="crm.js?v=12" defer></script>
-    <script src="app.js?v=16" defer></script>
-    <script src="review-account.js?v=1" defer></script>
+    <script src="app.js?v=17" defer></script>
+    <script src="ui-preview/account.js?v=4" defer></script>
   </head>
   <body>
+    <main class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
+      <div class="auth-panel" id="auth-panel"></div>
+    </main>
+    <div id="workspace-app" hidden>
     <a class="skip" href="#main">Skip to content</a>
     <div class="navigation-backdrop" aria-hidden="true"></div>
     <aside class="side" id="sidebar" aria-label="Workspace navigation">
       <div class="side-header">
-        <a class="brand" href="#overview">
+        <a class="brand" href="#builder" aria-label="Kibarer Document Builder">
           <img src="assets/kibarer-property.png" alt="Kibarer Property" />
         </a>
         <button
@@ -37,7 +42,6 @@
         </button>
       </div>
       <nav aria-label="Main navigation" id="nav"></nav>
-      <div class="workspace">Marketing Workspace</div>
     </aside>
     <div class="shell">
       <header class="top">
@@ -51,29 +55,54 @@
         >
           ☰
         </button>
-        <div id="crumb">Dashboard</div>
-        <div class="review-account">
-          <button class="btn" type="button" id="review-sign-in" aria-haspopup="dialog">Sign in</button>
-          <button class="btn" type="button" id="review-account-button" aria-label="Account menu" aria-controls="review-account-menu" aria-expanded="false" hidden>Demo User</button>
-          <div class="panel review-account-menu" id="review-account-menu" hidden>
-            <strong>Demo User</strong>
-            <button type="button" class="btn" id="review-sign-out">Sign out</button>
+        <div id="crumb">Marketing Workspace</div>
+        <div class="account">
+          <button type="button" class="btn account-button" id="account-button"
+            aria-label="Account menu" aria-expanded="false" aria-controls="account-panel">
+            <span class="account-avatar" id="account-initial" aria-hidden="true"></span>
+            <span class="account-button-name" id="account-button-name"></span>
+            <span class="account-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="account-panel" id="account-panel" hidden>
+            <div class="account-identity">
+              <strong id="account-name"></strong>
+              <span id="account-email"></span>
+            </div>
+            <button type="button" class="account-action" data-change-password>Change password</button>
+            <button type="button" class="account-action account-sign-out" id="sign-out">Sign out</button>
           </div>
         </div>
       </header>
       <main id="main" tabindex="-1"></main>
     </div>
     <dialog id="detail" aria-labelledby="dialog-title"></dialog>
-    <dialog id="review-sign-in-dialog" aria-labelledby="review-sign-in-title">
-      <div class="dialog-head"><h2 id="review-sign-in-title">Sign in</h2></div>
-      <div class="dialog-body">
-        <p class="muted">Use the demo account to try the workspace.</p>
-        <form method="dialog" class="actions">
-          <button class="btn primary" value="demo" autofocus>Use demo account</button>
-          <button class="btn" value="cancel">Cancel</button>
-        </form>
-      </div>
+    <dialog class="password-dialog" id="password-dialog" aria-labelledby="password-title">
+      <div class="dialog-head"><h2 id="password-title">Change password</h2></div>
+      <form class="auth-form" id="change-password-form" method="post">
+        <div class="field">
+          <label for="password-current">Current password</label>
+          <input id="password-current" name="current" type="password" autocomplete="off"
+            maxlength="128" aria-describedby="demo-password-hint" autofocus required>
+          <small id="demo-password-hint" hidden></small>
+        </div>
+        <div class="field">
+          <label for="password-new">New password</label>
+          <input id="password-new" name="replacement" type="password" autocomplete="new-password"
+            minlength="8" maxlength="128" aria-describedby="new-password-hint" required>
+          <small id="new-password-hint">At least 8 characters.</small>
+        </div>
+        <label class="field" for="password-confirm">Confirm new password
+          <input id="password-confirm" name="confirmation" type="password"
+            autocomplete="new-password" maxlength="128" required>
+        </label>
+        <p class="auth-error" id="password-error" role="alert"></p>
+        <div class="actions password-actions">
+          <button type="button" class="btn" id="password-cancel">Cancel</button>
+          <button type="submit" class="btn primary">Save password</button>
+        </div>
+      </form>
     </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
   </body>
 </html>

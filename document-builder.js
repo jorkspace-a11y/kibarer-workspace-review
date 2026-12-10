@@ -164,7 +164,7 @@ function documentBuilder(code, saved) {
   const openSection = firstIncomplete < 0 && attachments.some((slot) => slot.required)
     ? sections.length : Math.max(firstIncomplete, 0);
 
-  return `${heading("Document Builder", "Fill in the details, preview and download.")}
+  return `${heading("Document Builder", "", '<a class="btn" href="#templates">Manage templates</a>')}
     <div class="builder-layout">
       <form id="guided-builder" data-code="${esc(id)}" data-doc="${esc(saved?.id)}" data-source="${esc(source)}"
         data-title="${esc(title)}" data-type="${esc(type)}" data-version="${esc(version)}">

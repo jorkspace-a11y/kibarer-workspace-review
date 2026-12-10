@@ -19,7 +19,7 @@
     shell.hidden = true;
     auth.hidden = false;
     panel.innerHTML = `
-      <img class="auth-logo" src="../assets/kibarer-property.png" alt="Kibarer Property">
+      <img class="auth-logo" src="assets/kibarer-property.png" alt="Kibarer Property">
       <h1 id="auth-title" tabindex="-1">${title}</h1>
       <p class="auth-note">Preview only. Use test details.</p>
       <form class="auth-form" id="auth-form" method="post" data-mode="${mode}">
@@ -64,6 +64,7 @@
     auth.hidden = true;
     panel.replaceChildren();
     shell.hidden = false;
+    rememberSession();
     render();
     document.getElementById("main").focus({ preventScroll: true });
   }
@@ -197,6 +198,7 @@
       const digest = await passwordDigest(replacement, salt);
       if (!passwordDialog.open || account !== activeAccount) return;
       Object.assign(account, { salt, digest });
+      rememberSession();
       passwordDialog.close();
       announce("Password changed.");
     } catch {
@@ -209,9 +211,30 @@
   document.getElementById("sign-out").addEventListener("click", () => {
     activeAccount = undefined;
     setAccountMenu(false);
-    history.replaceState(null, "", "#dashboard");
+    history.replaceState(null, "", "#builder");
+    rememberSession();
     showAuth("signin", true);
   });
 
-  showAuth();
+  function rememberSession() {
+    try {
+      sessionStorage.setItem("kibarer-review-accounts", JSON.stringify([...accounts.values()]));
+      if (activeAccount) sessionStorage.setItem("kibarer-review-user", activeAccount.email);
+      else sessionStorage.removeItem("kibarer-review-user");
+    } catch {}
+  }
+
+  function restoreSession() {
+    try {
+      for (const account of JSON.parse(sessionStorage.getItem("kibarer-review-accounts") || "[]")) {
+        if (account.email === demoAccount.email) Object.assign(demoAccount, account);
+        else accounts.set(account.email, account);
+      }
+      return accounts.get(sessionStorage.getItem("kibarer-review-user"));
+    } catch {}
+  }
+
+  const savedAccount = restoreSession();
+  if (savedAccount) enterWorkspace(savedAccount);
+  else showAuth();
 })();
