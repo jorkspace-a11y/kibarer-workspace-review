@@ -105,6 +105,18 @@ async function filledWordMaster(code, values) {
     }
   }
   zip.file('word/document.xml',new XMLSerializer().serializeToString(xml));
+  if (code === '007') {
+    const settingsFile = zip.file('word/settings.xml');
+    if (!settingsFile) throw new Error('The master document settings are unavailable.');
+    const settings = new DOMParser().parseFromString(await settingsFile.async('string'), 'application/xml');
+    const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    const compatibility = settings.getElementsByTagNameNS(wordNamespace, 'compat')[0];
+    if (!compatibility) throw new Error('The master compatibility settings are unavailable.');
+    if (!compatibility.getElementsByTagNameNS(wordNamespace, 'doNotExpandShiftReturn').length) {
+      compatibility.appendChild(settings.createElementNS(wordNamespace, 'w:doNotExpandShiftReturn'));
+    }
+    zip.file('word/settings.xml', new XMLSerializer().serializeToString(settings));
+  }
   return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
 
